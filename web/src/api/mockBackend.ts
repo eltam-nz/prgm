@@ -1,0 +1,90 @@
+import { findPrevious } from '@prgm/shared'
+import type { Exercise, Session, Settings, User, Workout } from '@prgm/shared'
+import type { Api, Backend } from './api'
+import { createSampleData } from './sampleData'
+import { storage, userKey } from './storage'
+
+/** Phase 1 stand-in for the server. Data lives in this browser only. */
+
+export interface UserData {
+  exercises: Exercise[]
+  workouts: Workout[]
+  sessions: Session[]
+  settings: Settings
+}
+
+const SAMPLE_USER: User = { id: 'sample-user', name: 'You' }
+
+export function resetSampleData(userId: string) {
+  storage.remove(userKey(userId, 'data'))
+}
+
+function upsert<T extends { id: string }>(list: T[], item: T): T[] {
+  return list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [...list, item]
+}
+
+function createApi(user: User): Api {
+  const key = userKey(user.id, 'data')
+
+  function read(): UserData {
+    const raw = storage.get(key)
+    if (raw) return JSON.parse(raw) as UserData
+    const data = createSampleData(user.id, new Date())
+    storage.set(key, JSON.stringify(data))
+    return data
+  }
+  function write(change: Partial<UserData>) {
+    storage.set(key, JSON.stringify({ ...read(), ...change }))
+  }
+
+  return {
+    async listExercises() {
+      return read().exercises.sort((a, b) => a.name.localeCompare(b.name))
+    },
+    async saveExercise(input) {
+      const exercise = { ...input, userId: user.id }
+      write({ exercises: upsert(read().exercises, exercise) })
+      return exercise
+    },
+    async listWorkouts() {
+      return read().workouts.filter((w) => !w.archived)
+    },
+    async saveWorkout(input) {
+      const workout = { ...input, userId: user.id }
+      write({ workouts: upsert(read().workouts, workout) })
+      return workout
+    },
+    async listSessions() {
+      return read().sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    },
+    async saveSession(input) {
+      const session = { ...input, userId: user.id }
+      write({ sessions: upsert(read().sessions, session) })
+      return session
+    },
+    async deleteSession(id) {
+      write({ sessions: read().sessions.filter((s) => s.id !== id) })
+    },
+    async previousPerformance(workoutId, exerciseIds, before) {
+      const { sessions } = read()
+      return exerciseIds.flatMap((id) => findPrevious(sessions, workoutId, id, before) ?? [])
+    },
+    async getSettings() {
+      return read().settings
+    },
+    async saveSettings(input) {
+      const settings = { ...input, userId: user.id }
+      write({ settings })
+      return settings
+    },
+  }
+}
+
+export const mockBackend: Backend = {
+  async currentUser() {
+    return SAMPLE_USER
+  },
+  forUser: createApi,
+}
