@@ -129,5 +129,5 @@ export function createSampleData(userId: string, now: Date): UserData {
       })
     })
   }
-  return { exercises, workouts, sessions, settings: { userId, unit: 'kg', theme: 'system' } }
+  return { exercises, workouts, sessions, settings: { userId, unit: 'kg', background: 'sand' } }
 }

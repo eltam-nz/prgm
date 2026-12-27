@@ -8,6 +8,7 @@ import { countSets, startDraft } from '../train/draft'
 import { useDraft } from '../train/DraftProvider'
 import { useIsBodyweight } from '../train/SetLogger'
 import { Icon } from '../ui/Icon'
+import { WorkoutTile } from '../ui/WorkoutTile'
 import { buttonClass, Confirm, Empty, PageTitle } from '../ui/ui'
 
 export function HomePage() {
@@ -36,7 +37,7 @@ export function HomePage() {
     <>
       <PageTitle>Choose a workout</PageTitle>
       {draft && (
-        <Link to="/train" className="mb-3 flex min-h-16 items-center justify-between gap-3 rounded-xl bg-accent px-4 py-3 text-on-accent">
+        <Link to="/train" className="mb-3 flex min-h-16 items-center justify-between gap-3 rounded-3xl bg-accent px-4 py-3 text-on-accent">
           <span>
             <span className="block text-lg leading-snug font-bold">Resume {draft.workoutName}</span>
             <span className="text-[15px]">{plural(countSets(draft, isBodyweight).done, 'set')} done</span>
@@ -49,19 +50,22 @@ export function HomePage() {
           You need a workout before you can train.
         </Empty>
       ) : (
-        <ul className="grid gap-3">
-          {workouts.map((w) => {
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {workouts.map((w, i) => {
             const last = sessions.find((s) => s.workoutId === w.id)
             return (
               <li key={w.id}>
                 <button type="button" onClick={() => choose(w)} disabled={w.exercises.length === 0}
-                  className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-left hover:border-accent disabled:opacity-50">
+                  className="card flex h-full w-full items-start gap-3.5 text-left hover:bg-raised disabled:opacity-50">
+                  <WorkoutTile index={i} />
+                  <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="text-xl font-bold wrap-anywhere">{w.name}</span>
                     <span className="shrink-0 text-[15px] text-muted">{last ? daysAgo(last.startedAt) : 'Not done yet'}</span>
                   </span>
                   <span className="mt-0.5 block text-[15px] text-muted">
                     {w.exercises.map((e) => nameOf(e.exerciseId)).filter(Boolean).join(', ') || 'No exercises'}
+                  </span>
                   </span>
                 </button>
               </li>

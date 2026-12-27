@@ -99,7 +99,8 @@ function ByExercise({ sessions, unit, selected, onSelect }:
       </div>
       {points.length === 0 ? <div className="mt-4"><Empty>No sessions with this exercise in this period.</Empty></div> : (
         <>
-          <div className="mt-6 mb-3">
+          <div className="card mt-4">
+          <div className="mb-3">
             <Segmented label="Measure" value={metric} onChange={setMetric}
               options={metrics.map((m) => ({ value: m, label: LABELS[m] }))} />
           </div>
@@ -111,10 +112,11 @@ function ByExercise({ sessions, unit, selected, onSelect }:
           {metric === 'oneRepMax' && (
             <p className="mt-2 text-[15px] text-muted">Estimated with the Epley formula. It is less reliable for sets above about 10 reps.</p>
           )}
-          <h2 className="mt-6 mb-1 text-lg font-bold">Sets logged</h2>
-          <ul>
+          </div>
+          <h2 className="mt-6 mb-2 text-lg font-bold">Sets logged</h2>
+          <ul className="card rows py-1.5!">
             {(showAll ? rows : rows.slice(0, 8)).map((p) => (
-              <li key={p.sessionId} className="border-t border-line">
+              <li key={p.sessionId}>
                 <Link to={`/progress/sessions/${p.sessionId}`}
                   className="-mx-2 block rounded-lg px-2 py-2.5 hover:bg-surface sm:flex sm:justify-between sm:gap-4">
                   <span className="block text-[15px] text-muted">{formatDate(p.date)}, {p.workoutName}</span>
@@ -126,7 +128,7 @@ function ByExercise({ sessions, unit, selected, onSelect }:
             ))}
           </ul>
           {!showAll && rows.length > 8 && (
-            <Button variant="quiet" className="-ml-4" onClick={() => setShowAll(true)}>Show all {rows.length}</Button>
+            <Button variant="quiet" className="mt-2 -ml-4" onClick={() => setShowAll(true)}>Show all {rows.length}</Button>
           )}
         </>
       )}
@@ -145,10 +147,10 @@ function History({ sessions }: { sessions: Session[] }) {
     <>
       {[...months].map(([month, list]) => (
         <section key={month} aria-label={month} className="mt-5">
-          <h2 className="mb-1 text-lg font-bold">{month}</h2>
-          <ul>
+          <h2 className="mb-2 text-lg font-bold">{month}</h2>
+          <ul className="card rows py-1.5!">
             {list.map((s) => (
-              <li key={s.id} className="border-t border-line">
+              <li key={s.id}>
                 <Link to={`/progress/sessions/${s.id}`} className="-mx-2 flex min-h-15 items-center justify-between gap-3 rounded-lg px-2 hover:bg-surface">
                   <span>
                     <span className="block font-semibold wrap-anywhere">{s.workoutName}</span>

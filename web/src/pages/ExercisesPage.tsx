@@ -42,12 +42,12 @@ export function ExercisesPage() {
         if (list.length === 0) return null
         return (
           <section key={group} aria-label={group} className="mt-5">
-            <h2 className="mb-1 font-bold">{group}</h2>
-            <ul>
+            <h2 className="mb-2 text-lg font-bold">{group}</h2>
+            <ul className="card rows py-1.5!">
               {list.map((e) => (
-                <li key={e.id} className="border-t border-line">
+                <li key={e.id}>
                   <button type="button" onClick={() => setEditing(e)}
-                    className="-mx-2 flex min-h-12 w-[calc(100%+16px)] items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-surface">
+                    className="-mx-2 flex min-h-12 w-[calc(100%+16px)] items-center justify-between gap-3 rounded-xl px-2 text-left hover:bg-surface">
                     <span className="wrap-anywhere">{e.name}</span>
                     <span className="shrink-0 text-[15px] text-muted">{e.equipment}</span>
                   </button>
@@ -96,7 +96,7 @@ function ExerciseForm({ existing, library, onClose }:
             {(id) => <input id={id} className="field" maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
           {duplicate && (
-            <p className="mt-1 text-[15px] text-danger">
+            <p className="mt-1 text-[15px] text-danger-text">
               {duplicate.name} is already in your library{duplicate.archived ? ', archived' : ''}.
             </p>
           )}

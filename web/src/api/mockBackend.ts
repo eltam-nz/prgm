@@ -72,7 +72,8 @@ function createApi(user: User): Api {
       return exerciseIds.flatMap((id) => findPrevious(sessions, workoutId, id, before) ?? [])
     },
     async getSettings() {
-      return read().settings
+      // Previews saved before backgrounds existed have no value for it.
+      return { ...read().settings, background: read().settings.background ?? 'sand' }
     },
     async saveSettings(input) {
       const settings = { ...input, userId: user.id }

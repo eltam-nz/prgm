@@ -67,7 +67,7 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
         </Field>
 
         <h2 className="mt-6 mb-2 text-lg font-bold">Exercises</h2>
-        <ol>
+        <ol className="grid gap-3">
           {rows.map((row, i) => {
             const label = library.find((e) => e.id === row.exerciseId)?.name ?? 'Unknown exercise'
             const box = (key: 'sets' | 'repMin' | 'repMax', what: string) => (
@@ -77,7 +77,7 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
                 onChange={(e) => update(i, { [key]: e.target.value.replace(/\D/g, '') })} />
             )
             return (
-              <li key={row.exerciseId} className="border-t border-line py-3">
+              <li key={row.exerciseId} className="card py-3!">
                 <div className="flex items-center">
                   <span className="mr-auto font-semibold">{label}</span>
                   <IconButton icon="chevronUp" label={`Move ${label} up`} disabled={i === 0} onClick={() => move(i, -1)} />

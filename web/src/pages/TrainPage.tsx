@@ -43,7 +43,7 @@ export function TrainPage() {
       <SetLogger draft={draft} onChange={setDraft} />
       {save.isError && <ErrorNote>Couldn’t save the session. Your sets are still on this device, so try again.</ErrorNote>}
       <div className="mt-6 grid gap-2">
-        <Button className="min-h-13" disabled={counts.done === 0 || save.isPending}
+        <Button className="min-h-14 text-lg!" disabled={counts.done === 0 || save.isPending}
           onClick={() => (missing ? setAsking('finish') : finish())}>
           Finish workout ({plural(counts.done, 'set')})
         </Button>

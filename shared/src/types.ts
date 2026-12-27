@@ -17,7 +17,8 @@ export const EQUIPMENT = [
 export type Equipment = (typeof EQUIPMENT)[number]
 
 export type Unit = 'kg' | 'lb'
-export type Theme = 'system' | 'light' | 'dark'
+export const BACKGROUNDS = ['sand', 'clay', 'sage', 'ocean', 'plum', 'charcoal'] as const
+export type Background = (typeof BACKGROUNDS)[number]
 
 export interface User {
   id: string
@@ -27,7 +28,7 @@ export interface User {
 export interface Settings {
   userId: string
   unit: Unit
-  theme: Theme
+  background: Background
 }
 
 /** Each account owns its own copy of the library, seeded when it is created. */

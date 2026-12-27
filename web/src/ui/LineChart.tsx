@@ -57,7 +57,7 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
       {width > 0 && (
         <svg width={width} height={HEIGHT} tabIndex={0} role="img"
           aria-label={`${label} over ${points.length} sessions, latest ${withUnit(points[latest]!.value)}. Use the arrow keys to read each one.`}
-          className="block touch-pan-y rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          className="block touch-pan-y rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-ink"
           onPointerMove={(e) => nearest(e.clientX)} onPointerDown={(e) => nearest(e.clientX)}
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setActive(null) }} onBlur={() => setActive(null)}
           onKeyDown={(e) => {
@@ -81,11 +81,11 @@ export function LineChart({ points, label, unit }: { points: Point[]; label: str
           )}
           <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           <circle cx={x(times[active ?? latest]!)} cy={y(points[active ?? latest]!.value)} r="5"
-            fill="var(--accent)" stroke="var(--bg)" strokeWidth="2" />
+            fill="var(--accent)" stroke="var(--solid)" strokeWidth="2" />
         </svg>
       )}
       {shown && active !== null && (
-        <div role="status" className="pointer-events-none absolute top-0 w-44 rounded-lg border border-line bg-bg px-3 py-2 text-[15px] shadow-md"
+        <div role="status" className="pointer-events-none absolute top-0 w-44 rounded-2xl border border-line bg-solid px-3 py-2 text-[15px] shadow-md"
           style={{ left: Math.max(0, x(times[active]!) > width / 2 ? x(times[active]!) - 188 : Math.min(x(times[active]!) + 12, width - 176)) }}>
           <strong className="block">{withUnit(shown.value)}</strong>
           <span className="block text-muted">{formatDate(shown.date)}</span>

@@ -1,4 +1,4 @@
-# prgm
+# PRGM
 
 A simple, self-hosted gym log. Pick a workout, enter weight and reps for each set, and see what you did last time right beside the inputs.
 

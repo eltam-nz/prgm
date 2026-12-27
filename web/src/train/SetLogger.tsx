@@ -58,7 +58,7 @@ export function SetLogger({ draft, onChange, before }:
           onRemove={() => setExercises(draft.exercises.filter((_, j) => j !== i))}
         />
       ))}
-      <Button variant="secondary" className="mt-5 w-full" onClick={() => setPicking('add')}>
+      <Button variant="secondary" className="w-full" onClick={() => setPicking('add')}>
         <Icon name="plus" size={18} />Add exercise
       </Button>
       {picking !== null && (
@@ -71,7 +71,7 @@ export function SetLogger({ draft, onChange, before }:
   )
 }
 
-const ROW = 'grid grid-cols-[1.25rem_minmax(0,1fr)_5rem_4rem_1.5rem] items-center gap-2 sm:grid-cols-[2rem_9rem_7rem_6rem_1.5rem] sm:gap-3'
+const ROW = 'grid grid-cols-[1.25rem_minmax(0,1fr)_4.5rem_3.5rem_1.5rem] items-center gap-2 sm:grid-cols-[2rem_9rem_7rem_6rem_1.5rem] sm:gap-3'
 
 function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChange, onSwap, onRemove }: {
   entry: DraftExercise
@@ -91,7 +91,7 @@ function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChan
   const run = (action: () => void) => () => { setMenu(false); action() }
 
   return (
-    <section aria-label={entry.name} className="border-t border-line py-4">
+    <section aria-label={entry.name} className="card mb-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-lg leading-snug font-bold">{entry.name}</h2>
@@ -120,7 +120,7 @@ function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChan
                 onClick={() => updateSet(i, {
                   ...(before.weightKg === 0 ? { weight: '' } : weightFromKg(before.weightKg, unit)), reps: String(before.reps),
                 })}
-                className="min-h-11 justify-self-start rounded-lg bg-surface px-2.5 text-left whitespace-nowrap tabular-nums hover:bg-accent-soft">
+                className="min-h-11 justify-self-start rounded-xl bg-inset px-2.5 text-left whitespace-nowrap tabular-nums hover:bg-surface">
                 {formatSet(before, unit)}
               </button>
             ) : (
@@ -136,9 +136,10 @@ function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChan
               aria-label={`${entry.name} set ${i + 1} reps`} value={set.reps}
               onFocus={(e) => e.target.select()}
               onChange={(e) => updateSet(i, { reps: e.target.value.replace(/\D/g, '') })} />
-            <span className={better ? 'text-good' : 'text-accent'} role="img"
+            <span role="img"
+              className={state === 'done' ? `grid size-6 place-items-center rounded-full ${better ? 'bg-accent text-on-accent' : 'bg-raised'}` : ''}
               aria-label={better ? 'Done, better than previous' : state === 'done' ? 'Done' : 'Not done'}>
-              {state === 'done' && <Icon name={better ? 'up' : 'check'} />}
+              {state === 'done' && <Icon name={better ? 'up' : 'check'} size={16} />}
             </span>
           </div>
         )

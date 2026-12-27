@@ -34,9 +34,9 @@ export function SessionPage() {
       <p className="mb-4 text-muted">
         {plural(sets.length, 'set')}, {formatNumber(Math.round(fromKg(volumeKg(sets), unit)))} {unit} total volume
       </p>
-      <ul>
+      <ul className="card rows py-1.5!">
         {session.exercises.map((e) => (
-          <li key={e.exerciseId} className="border-t border-line py-3">
+          <li key={e.exerciseId} className="py-3">
             <h2 className="font-semibold">{e.exerciseName}</h2>
             <p className="flex flex-wrap gap-x-5 tabular-nums">
               {e.sets.map((s) => <span key={s.position} className="whitespace-nowrap">{formatSet(s, unit)}</span>)}
