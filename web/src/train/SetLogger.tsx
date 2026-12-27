@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { formatTarget } from '@prgm/shared'
 import type { Exercise, PreviousPerformance } from '@prgm/shared'
 import { useExercises, usePrevious } from '../app/data'
 import { formatDate, formatSet } from '../app/format'
@@ -96,7 +95,6 @@ function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChan
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-lg leading-snug font-bold">{entry.name}</h2>
-          <p className="text-[15px] text-muted">Target {formatTarget(entry.target)}</p>
           {exercise?.notes && <p className="text-[15px]">{exercise.notes}</p>}
           {previous && !previous.sameWorkout && (
             <p className="text-[15px] text-muted">Previous from {previous.workoutName}, {formatDate(previous.date)}</p>
