@@ -1,0 +1,21 @@
+name: prgm
+services:
+  prgm:
+    build: .
+    image: prgm
+    restart: unless-stopped
+    ports:
+      - "${PRGM_PORT:-3000}:3000"
+    environment:
+      # Set these in a .env file next to this one; see .env.example.
+      PRGM_PASSWORD: ${PRGM_PASSWORD:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

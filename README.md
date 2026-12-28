@@ -8,10 +8,60 @@ A simple, self-hosted gym log. Pick a workout, enter weight and reps for each se
 2. ~~Review the workflow~~ (still open to changes)
 3. ~~Backend: Fastify, SQLite, API and tests~~
 4. ~~Connect the UI to the API, with entries kept on the device if the connection drops~~
-5. Docker image, `docker-compose.yml`, backup instructions
+5. ~~Docker image, `docker-compose.yml`, backup instructions~~
 6. Optional extras: rest timer, supersets, timed exercises, CSV import, home-screen install
 
-## Run it
+## Run it with Docker
+
+In a copy of this repository:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` to set your password, then:
+
+```bash
+docker compose up -d --build
+```
+
+Open port 3000 on that computer's address. It restarts with Docker, runs without root, and keeps its data in the `prgm_data` volume.
+
+To update, get the new code and run the same `docker compose up -d --build`. The database is upgraded on start, so back up first.
+
+To reach it from outside your home, put a reverse proxy with HTTPS in front (Caddy, Traefik, nginx), set `TRUST_PROXY=true`, and set a password. Or use a VPN such as WireGuard or Tailscale.
+
+## Back up and restore
+
+Back up while it runs, then copy the backups somewhere else:
+
+```bash
+docker compose exec prgm node server/dist/backup.js
+```
+
+```bash
+docker compose cp prgm:/data/backups ./prgm-backups
+```
+
+Backups inside the volume are lost if the volume is, and old ones are never deleted for you. `docker compose down -v` deletes the volume and everything in it.
+
+To restore, stop the app, restore, and start it again. What was there before is backed up first:
+
+```bash
+docker compose stop
+```
+
+```bash
+docker compose run --rm prgm node server/dist/restore.js /data/backups/FILE.db
+```
+
+```bash
+docker compose up -d
+```
+
+To bring in a backup from another computer, first run `docker compose cp FILE.db prgm:/data/backups/`.
+
+## Run it without Docker
 
 Needs Node 22 or newer.
 
@@ -21,7 +71,7 @@ npm run build
 HOST=0.0.0.0 PRGM_PASSWORD=choose-one npm start
 ```
 
-Then open port 3000 on that computer's address, from a phone too. Data goes in `server/data/prgm.db`.
+Data goes in `server/data/prgm.db`. `npm run backup -w server` backs it up.
 
 For development, run `npm run dev:server` and `npm run dev` in two terminals. `npm run demo` shows the UI with sample data and no server.
 
@@ -29,7 +79,7 @@ For development, run `npm run dev:server` and `npm run dev` in two terminals. `n
 
 ## Server settings
 
-Set as environment variables:
+Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and takes `PRGM_PASSWORD`, `PRGM_PORT` and `TRUST_PROXY` from `.env`:
 
 | Name | Default | Meaning |
 |---|---|---|

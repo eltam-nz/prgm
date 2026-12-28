@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --packages=external --alias:@prgm/shared=../shared/src --outfile=dist/main.js",
-    "start": "node dist/main.js"
+    "build": "esbuild src/main.ts src/backup.ts src/restore.ts --bundle --platform=node --target=node22 --format=esm --packages=external --alias:@prgm/shared=../shared/src --outdir=dist",
+    "start": "node dist/main.js",
+    "backup": "node dist/backup.js",
+    "restore": "node dist/restore.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
