@@ -56,7 +56,7 @@ export function HomePage() {
             return (
               <li key={w.id}>
                 <button type="button" onClick={() => choose(w)} disabled={w.exercises.length === 0}
-                  className="card flex h-full w-full items-start gap-3.5 text-left hover:bg-raised disabled:opacity-50">
+                  className="card flex h-full w-full items-start gap-3.5 text-left hover:bg-hover disabled:opacity-50">
                   <WorkoutTile index={i} />
                   <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">

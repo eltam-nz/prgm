@@ -118,7 +118,7 @@ function ByExercise({ sessions, unit, selected, onSelect }:
             {(showAll ? rows : rows.slice(0, 8)).map((p) => (
               <li key={p.sessionId}>
                 <Link to={`/progress/sessions/${p.sessionId}`}
-                  className="-mx-2 block rounded-lg px-2 py-2.5 hover:bg-surface sm:flex sm:justify-between sm:gap-4">
+                  className="-mx-2 block rounded-lg px-2 py-2.5 hover:bg-hover sm:flex sm:justify-between sm:gap-4">
                   <span className="block text-[15px] text-muted">{formatDate(p.date)}, {p.workoutName}</span>
                   <span className="flex flex-wrap gap-x-4 tabular-nums">
                     {p.sets.map((s) => <span key={s.position} className="whitespace-nowrap">{formatSet(s, unit)}</span>)}
@@ -151,7 +151,7 @@ function History({ sessions }: { sessions: Session[] }) {
           <ul className="card rows py-1.5!">
             {list.map((s) => (
               <li key={s.id}>
-                <Link to={`/progress/sessions/${s.id}`} className="-mx-2 flex min-h-15 items-center justify-between gap-3 rounded-lg px-2 hover:bg-surface">
+                <Link to={`/progress/sessions/${s.id}`} className="-mx-2 flex min-h-15 items-center justify-between gap-3 rounded-lg px-2 hover:bg-hover">
                   <span>
                     <span className="block font-semibold wrap-anywhere">{s.workoutName}</span>
                     <span className="block text-[15px] text-muted">

@@ -49,7 +49,7 @@ export function ExercisesPage() {
               {list.map((e) => (
                 <li key={e.id}>
                   <Link to={`/exercises/${e.id}`} state={from}
-                    className="-mx-2 flex min-h-14 items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-surface">
+                    className="-mx-2 flex min-h-14 items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-hover">
                     <span className="wrap-anywhere">
                       <span className="block font-semibold">{e.name}</span>
                       <span className="block text-[15px] text-muted">{[e.equipment, ...(e.muscleGroups.length > 1 ? [e.muscleGroups.join(' + ')] : [])].join(', ')}</span>

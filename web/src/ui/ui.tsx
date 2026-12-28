@@ -8,9 +8,9 @@ import type { IconName } from './Icon'
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger'
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent',
-  secondary: 'border border-line-strong bg-inset text-ink hover:bg-surface',
-  quiet: 'text-accent-text hover:bg-surface',
-  danger: 'text-danger-text hover:bg-surface',
+  secondary: 'border border-line-strong bg-inset text-ink hover:bg-hover',
+  quiet: 'text-accent-text hover:bg-hover',
+  danger: 'text-danger-text hover:bg-hover',
 }
 export const buttonClass = (variant: Variant = 'primary') =>
   `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-4 text-base font-bold disabled:opacity-45 ${VARIANTS[variant]}`
@@ -24,7 +24,7 @@ export function IconButton({ icon, label, className = '', ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string }) {
   return (
     <button type="button" aria-label={label} title={label} {...props}
-      className={`grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface hover:text-ink disabled:opacity-30 ${className}`}>
+      className={`grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:opacity-30 ${className}`}>
       <Icon name={icon} size={20} />
     </button>
   )

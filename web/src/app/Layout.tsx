@@ -46,13 +46,13 @@ export function Layout() {
             {TABS.map(({ to, label, icon, also }) => (
               <NavLink key={to} to={to} end={to === '/'}
                 className={({ isActive }) => `${link} min-h-13 flex-col justify-center gap-0.5 text-[13px] md:min-h-12 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-base ${
-                  isActive || pathname === also ? 'bg-raised' : 'hover:bg-surface'}`}>
+                  isActive || pathname === also ? 'bg-raised' : 'hover:bg-hover'}`}>
                 <Icon name={icon} />{label}
               </NavLink>
             ))}
           </nav>
           <NavLink to="/settings"
-            className={({ isActive }) => `${link} size-11 justify-center md:mt-auto md:h-12 md:w-auto md:shrink-0 md:justify-start md:gap-3 md:px-3 ${isActive ? 'bg-raised' : 'hover:bg-surface'}`}>
+            className={({ isActive }) => `${link} size-11 justify-center md:mt-auto md:h-12 md:w-auto md:shrink-0 md:justify-start md:gap-3 md:px-3 ${isActive ? 'bg-raised' : 'hover:bg-hover'}`}>
             <Icon name="settings" /><span className="sr-only md:not-sr-only">Settings</span>
           </NavLink>
         </header>
