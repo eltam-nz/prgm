@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie'
+import fastifyStatic from '@fastify/static'
 import Database from 'better-sqlite3'
 import Fastify from 'fastify'
 import type { FastifyRequest, FastifyServerOptions } from 'fastify'
@@ -24,10 +25,12 @@ export interface AppOptions {
   db: Db
   password?: string | null
   trustProxy?: boolean
+  /** The built web app to serve, if any. */
+  webDir?: string | null
   logger?: FastifyServerOptions['logger']
 }
 
-export async function buildApp({ db, password = null, trustProxy = false, logger = false }: AppOptions) {
+export async function buildApp({ db, password = null, trustProxy = false, webDir = null, logger = false }: AppOptions) {
   const app = Fastify({ logger, trustProxy })
   await app.register(cookie)
 
@@ -50,7 +53,30 @@ export async function buildApp({ db, password = null, trustProxy = false, logger
     request.log.error(error)
     return reply.code(500).send({ error: 'Something went wrong on the server' })
   })
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'Not found' }))
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; frame-ancestors 'none'")
+    if (request.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store')
+  })
+
+  if (webDir) {
+    await app.register(fastifyStatic, {
+      root: webDir,
+      cacheControl: false,
+      setHeaders(response, path) {
+        // Vite names assets after their contents, so only the page itself can change.
+        response.header('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')
+      },
+    })
+  }
+  app.setNotFoundHandler((request, reply) => {
+    // Pages like /progress exist only in the web app, so hand them its one page.
+    if (webDir && request.method === 'GET' && !request.url.startsWith('/api/') && request.headers.accept?.includes('text/html')) {
+      return reply.sendFile('index.html')
+    }
+    return reply.code(404).send({ error: 'Not found' })
+  })
 
   app.get('/api/health', async () => {
     db.prepare('SELECT 1').get()
@@ -75,7 +101,7 @@ export async function buildApp({ db, password = null, trustProxy = false, logger
     /** The id in the address wins, so one record can't be saved over another. */
     const bodyWithId = (request: FastifyRequest) => ({ ...z.looseObject({}).parse(request.body), id: idOf(request) })
 
-    api.get('/me', async (request) => request.user)
+    api.get('/me', async (request) => ({ user: request.user, canSignOut: password !== null }))
 
     api.get('/exercises', async (request) => store(request).listExercises())
     api.put('/exercises/:id', async (request) =>

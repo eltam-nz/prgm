@@ -44,7 +44,7 @@ export function SessionPage() {
           </li>
         ))}
       </ul>
-      {remove.isError && <ErrorNote>Couldn’t delete the session. Try again.</ErrorNote>}
+      {remove.isError && <ErrorNote error={remove.error}>Couldn’t delete the session.</ErrorNote>}
       <Button variant="danger" className="mt-4 -ml-4" onClick={() => setDeleting(true)}>Delete session</Button>
       {deleting && (
         <Confirm title="Delete this session?" body="Its sets are removed from your progress. This can’t be undone." danger action="Delete session"
@@ -70,7 +70,7 @@ function EditSession({ session, unit, onDone }: { session: Session; unit: Unit; 
       <PageTitle sub={formatDate(session.startedAt)}>Edit {session.workoutName}</PageTitle>
       <SetLogger draft={draft} onChange={setDraft} before={session.startedAt} />
       {incomplete > 0 && <ErrorNote>{plural(incomplete, 'set')} missing a weight or reps. Fill or clear before saving.</ErrorNote>}
-      {save.isError && <ErrorNote>Couldn’t save your changes. Try again.</ErrorNote>}
+      {save.isError && <ErrorNote error={save.error}>Couldn’t save your changes.</ErrorNote>}
       <div className="mt-6 grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={onDone}>Cancel</Button>
         <Button disabled={done === 0 || incomplete > 0 || save.isPending}

@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
+import { applyBackground } from './background'
 import { useSettings } from './data'
+import { SyncBanner } from './SyncBanner'
 
 const TABS: { to: string; label: string; icon: IconName; also?: string }[] = [
   { to: '/', label: 'Train', icon: 'barbell', also: '/train' },
@@ -16,7 +18,7 @@ export function Layout() {
   const scroller = useRef<HTMLElement>(null)
   const background = useSettings().data?.background
   useEffect(() => {
-    if (background) document.documentElement.dataset.background = background
+    if (background) applyBackground(background)
   }, [background])
   // The page scrolls on phones, the panel beside the sidebar on wider screens.
   useEffect(() => {
@@ -50,6 +52,7 @@ export function Layout() {
         </header>
         <main ref={scroller} className="px-4 pb-32 md:overflow-y-auto md:p-6">
           <div className="mx-auto max-w-3xl">
+            <SyncBanner />
             <Outlet />
           </div>
         </main>

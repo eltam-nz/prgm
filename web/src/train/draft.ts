@@ -1,4 +1,4 @@
-import { fromKg, parseNumber, toKg } from '@prgm/shared'
+import { fromKg, MAX_WEIGHT_KG, parseNumber, toKg } from '@prgm/shared'
 import type {
   Exercise, Input, LoggedSet, RepTarget, Session, SessionExercise, Unit, Workout,
 } from '@prgm/shared'
@@ -81,7 +81,7 @@ function readSet(set: DraftSet, position: number, unit: Unit, bodyweight: boolea
   const reps = parseNumber(set.reps)
   // Bodyweight exercises can leave the weight blank.
   const weightKg = bodyweight && !set.weight.trim() ? 0 : weightToKg(set, unit)
-  if (!reps || !Number.isInteger(reps) || weightKg === null) return null
+  if (!reps || !Number.isInteger(reps) || weightKg === null || weightKg > MAX_WEIGHT_KG) return null
   return { position, weightKg, reps }
 }
 

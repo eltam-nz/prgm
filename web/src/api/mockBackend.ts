@@ -1,10 +1,10 @@
 import { findPrevious } from '@prgm/shared'
 import type { Exercise, Session, Settings, User, Workout } from '@prgm/shared'
-import type { Api, Backend } from './api'
+import type { Api, Backend, SyncStatus } from './api'
 import { createSampleData } from './sampleData'
 import { storage, userKey } from './storage'
 
-/** Phase 1 stand-in for the server. Data lives in this browser only. */
+/** Sample data for the preview, which has no server. Lives in this browser only. */
 
 export interface UserData {
   exercises: Exercise[]
@@ -13,7 +13,8 @@ export interface UserData {
   settings: Settings
 }
 
-const SAMPLE_USER: User = { id: 'sample-user', name: 'You' }
+const SAMPLE = { user: { id: 'sample-user', name: 'You' }, canSignOut: false }
+const SYNCED: SyncStatus = { reachable: true, waiting: 0, rejected: [] }
 
 export function resetSampleData(userId: string) {
   storage.remove(userKey(userId, 'data'))
@@ -80,12 +81,17 @@ function createApi(user: User): Api {
       write({ settings })
       return settings
     },
+    sync: { status: () => SYNCED, subscribe: () => () => {}, retry: async () => {} },
   }
 }
 
 export const mockBackend: Backend = {
   async currentUser() {
-    return SAMPLE_USER
+    return SAMPLE
   },
+  async signIn() {
+    return SAMPLE
+  },
+  async signOut() {},
   forUser: createApi,
 }

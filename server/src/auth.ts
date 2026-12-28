@@ -58,7 +58,7 @@ export function registerAuth(app: FastifyInstance, db: Db, owner: User, password
         secure: request.protocol === 'https',
       })
     }
-    return owner
+    return { user: owner, canSignOut: password !== null }
   })
 
   app.post('/api/logout', async (request, reply) => {

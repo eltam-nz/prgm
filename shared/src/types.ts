@@ -42,6 +42,8 @@ export interface Exercise {
   archived: boolean
 }
 
+export const MAX_WEIGHT_KG = 9999
+
 export interface RepTarget {
   sets: number
   repMin: number | null

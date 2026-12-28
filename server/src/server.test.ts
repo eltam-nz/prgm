@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { findPrevious } from '@prgm/shared'
 import type { Exercise, Input, Session, Workout } from '@prgm/shared'
@@ -43,7 +46,7 @@ describe('a new install', () => {
   })
   it('keeps the same owner on restart', async () => {
     const again = await buildApp({ db })
-    expect((await again.inject('/api/me')).json()).toEqual({ id: 'owner', name: 'You' })
+    expect((await again.inject('/api/me')).json()).toEqual({ user: { id: 'owner', name: 'You' }, canSignOut: false })
     expect(db.prepare('SELECT count(*) AS n FROM users').get()).toEqual({ n: 1 })
   })
 })
@@ -207,7 +210,7 @@ describe('with a password', () => {
     expect(status).toBe(200)
     expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: 'Strict' })
     const jar = { prgm_login: cookies[0]!.value }
-    expect((await call('GET', '/api/me', undefined, jar)).body).toEqual({ id: 'owner', name: 'You' })
+    expect((await call('GET', '/api/me', undefined, jar)).body).toEqual({ user: { id: 'owner', name: 'You' }, canSignOut: true })
     expect(JSON.stringify(db.prepare('SELECT * FROM logins').all())).not.toContain(jar.prgm_login)
     await call('POST', '/api/logout', undefined, jar)
     expect((await call('GET', '/api/me', undefined, jar)).status).toBe(401)
@@ -234,6 +237,23 @@ describe('errors', () => {
     expect(bad.statusCode).toBe(400)
     db.exec('DROP TABLE sets')
     expect(await call('GET', '/api/sessions')).toMatchObject({ status: 500, body: { error: 'Something went wrong on the server' } })
+  })
+})
+
+describe('the web app', () => {
+  it('is served for page addresses, but never in place of the API', async () => {
+    const webDir = mkdtempSync(join(tmpdir(), 'prgm-'))
+    mkdirSync(join(webDir, 'assets'))
+    writeFileSync(join(webDir, 'index.html'), '<h1>app</h1>')
+    writeFileSync(join(webDir, 'assets/a.js'), '1')
+    app = await buildApp({ db, webDir })
+    const get = (url: string, accept = 'text/html') => app.inject({ url, headers: { accept } })
+    for (const url of ['/', '/progress/sessions/abc']) expect(await get(url)).toMatchObject({ statusCode: 200, body: '<h1>app</h1>' })
+    expect((await get('/')).headers['cache-control']).toBe('no-cache')
+    expect((await get('/assets/a.js')).headers['cache-control']).toContain('immutable')
+    expect((await get('/assets/gone.js', '*/*')).statusCode).toBe(404)
+    expect((await get('/api/nope')).statusCode).toBe(404)
+    expect((await get('/../package.json', '*/*')).statusCode).toBe(404)
   })
 })
 

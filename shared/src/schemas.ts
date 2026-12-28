@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { BACKGROUNDS, EQUIPMENT, MUSCLE_GROUPS } from './types'
+import { BACKGROUNDS, EQUIPMENT, MAX_WEIGHT_KG, MUSCLE_GROUPS } from './types'
 import type { Exercise, Input, RepTarget, Session, Settings, Workout } from './types'
 
 /**
@@ -39,7 +39,7 @@ export const workoutSchema = z.object({
 
 const setSchema = z.object({
   position: z.int().min(1).max(99),
-  weightKg: z.number().min(0).max(9999),
+  weightKg: z.number().min(0).max(MAX_WEIGHT_KG),
   reps,
 })
 

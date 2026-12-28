@@ -22,10 +22,11 @@ export function WorkoutEditorPage() {
 interface Row { exerciseId: string; sets: string; repMin: string; repMax: string }
 
 function readRow(row: Row) {
-  const read = (text: string) => (text ? parseNumber(text) : null)
+  // Zero sets or reps means the box was left empty in spirit.
+  const read = (text: string) => parseNumber(text) || null
   let [repMin, repMax] = [read(row.repMin), read(row.repMax)]
   if (repMin !== null && repMax !== null && repMin > repMax) [repMin, repMax] = [repMax, repMin]
-  return { exerciseId: row.exerciseId, sets: Math.max(1, read(row.sets) ?? 1), repMin, repMax }
+  return { exerciseId: row.exerciseId, sets: read(row.sets) ?? 1, repMin, repMax }
 }
 
 function Editor({ existing, library }: { existing: Workout | undefined; library: Exercise[] }) {
@@ -96,7 +97,7 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
           <Icon name="plus" size={18} />Add exercise
         </Button>
 
-        {save.isError && <ErrorNote>Couldn’t save the workout. Try again.</ErrorNote>}
+        {save.isError && <ErrorNote error={save.error}>Couldn’t save the workout.</ErrorNote>}
         <div className="mt-6 grid gap-2">
           <Button type="submit" disabled={!ready || save.isPending}>Save workout</Button>
           {!ready && <p className="text-center text-[15px] text-muted">Add a name and at least one exercise to save.</p>}

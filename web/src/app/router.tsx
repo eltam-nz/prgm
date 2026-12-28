@@ -9,11 +9,15 @@ import { TrainPage } from '../pages/TrainPage'
 import { WorkoutEditorPage } from '../pages/WorkoutEditorPage'
 import { WorkoutsPage } from '../pages/WorkoutsPage'
 import { NotFound } from '../ui/ui'
+import { ErrorPage } from './ErrorPage'
 import { Layout } from './Layout'
+import { isPreview } from './mode'
 
 const routes = [{
   element: <Layout />,
-  children: [
+  errorElement: <ErrorPage />,
+  // The inner one keeps the navigation on screen when a page fails.
+  children: [{ errorElement: <ErrorPage />, children: [
     { path: '/', element: <HomePage /> },
     { path: '/train', element: <TrainPage /> },
     { path: '/workouts', element: <WorkoutsPage /> },
@@ -24,12 +28,9 @@ const routes = [{
     { path: '/progress/sessions/:id', element: <SessionPage /> },
     { path: '/settings', element: <SettingsPage /> },
     { path: '*', element: <NotFound what="page" /> },
-  ],
+  ] }],
 }]
 
-export const isPreview = import.meta.env.MODE === 'preview'
-
-// The single-file preview runs inside a frame that doesn't own its URL.
 const router = isPreview ? createMemoryRouter(routes) : createBrowserRouter(routes)
 
 export function AppRouter() {

@@ -120,7 +120,7 @@ function ExerciseForm({ existing, library, onClose }:
         <Field label="Notes (shown while training)">
           {(id) => <textarea id={id} className="field" rows={2} maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />}
         </Field>
-        {save.isError && <ErrorNote>Couldn’t save the exercise. Try again.</ErrorNote>}
+        {save.isError && <ErrorNote error={save.error}>Couldn’t save the exercise.</ErrorNote>}
         <Button type="submit" disabled={!trimmed || !!duplicate || save.isPending}>Save exercise</Button>
         {existing && (
           <div className="border-t border-line pt-3">

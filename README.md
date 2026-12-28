@@ -6,27 +6,26 @@ A simple, self-hosted gym log. Pick a workout, enter weight and reps for each se
 
 1. ~~Clickable UI with sample data~~
 2. ~~Review the workflow~~ (still open to changes)
-3. **Backend: Fastify, SQLite, API and tests** (built)
-4. Connect the UI to the API, with entries kept on the device if the connection drops
+3. ~~Backend: Fastify, SQLite, API and tests~~
+4. ~~Connect the UI to the API, with entries kept on the device if the connection drops~~
 5. Docker image, `docker-compose.yml`, backup instructions
 6. Optional extras: rest timer, supersets, timed exercises, CSV import, home-screen install
 
-The UI does not use the server yet. It still shows sample data kept in the browser.
-
 ## Run it
+
+Needs Node 22 or newer.
 
 ```bash
 npm install
-npm run dev
+npm run build
+HOST=0.0.0.0 PRGM_PASSWORD=choose-one npm start
 ```
 
-Vite prints a network address you can open on a phone on the same Wi-Fi. To run the server as well:
+Then open port 3000 on that computer's address, from a phone too. Data goes in `server/data/prgm.db`.
 
-```bash
-npm run dev:server
-```
+For development, run `npm run dev:server` and `npm run dev` in two terminals. `npm run demo` shows the UI with sample data and no server.
 
-`npm test`, `npm run typecheck` and `npm run build` cover every package. `npm start` runs the built server. `npm run build:preview` makes a single HTML file for reviewing the UI.
+`npm test`, `npm run typecheck` and `npm run build` cover every package. `npm run build:preview` makes a single HTML file for reviewing the UI.
 
 ## Server settings
 
@@ -38,6 +37,7 @@ Set as environment variables:
 | `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` accepts other devices. |
 | `PORT` | `3000` | |
 | `DATA_DIR` | `./data` | Where `prgm.db` is kept |
+| `WEB_DIR` | `web/dist` | The built web app to serve |
 | `TRUST_PROXY` | `false` | Set to `true` only behind a reverse proxy that sets `X-Forwarded-*` headers |
 
 ## API
@@ -56,11 +56,19 @@ All under `/api`, in JSON. Everything except `health`, `login` and `logout` need
 
 The browser makes the ids and `PUT` replaces the whole record, so repeating a save after a lost connection is safe.
 
+## When the connection drops
+
+- The session in progress is saved on the device at every keystroke.
+- A finished session is written to a queue on the device before it is sent, and leaves the queue only once the server confirms it. The app retries every 15 seconds while open.
+- Meanwhile the app shows its last copy of your data, with up to 60 recent sessions. Changes to workouts, exercises and settings need the server.
+- The page itself still has to load from the server, so an app that isn't already open can't be opened offline. That needs home-screen install (step 6) and HTTPS.
+
 ## Layout
 
 - `shared/`: types, validation and pure training logic (previous-set lookup, 1RM, units)
 - `server/src/store.ts`: all SQL for training data; `auth.ts` decides which account a request belongs to; `migrations.ts` is the schema
-- `web/src/api/api.ts`: the only interface the pages use for data; `mockBackend.ts` is the stand-in the real API will replace
+- `web/src/api/api.ts`: the only interface the pages use for data. `httpBackend.ts` talks to the server and handles being offline; `mockBackend.ts` is the sample data for the demo
+- `tests/`: the browser's client run against the real server over an unreliable network
 - `web/src/train/`: the session in progress, saved on the device at every keystroke
 - `web/src/pages/`: one file per page
 

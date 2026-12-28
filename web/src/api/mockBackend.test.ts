@@ -3,8 +3,8 @@ import { mockBackend } from './mockBackend'
 import { storage, userKey } from './storage'
 
 it('keeps accounts apart', async () => {
-  const a = mockBackend.forUser({ id: 'a', name: 'A' })
-  const b = mockBackend.forUser({ id: 'b', name: 'B' })
+  const a = mockBackend.forUser({ id: 'a', name: 'A' }, () => {})
+  const b = mockBackend.forUser({ id: 'b', name: 'B' }, () => {})
   await a.saveWorkout({ id: 'mine', name: 'Mine', exercises: [], archived: false })
   await a.deleteSession((await a.listSessions())[0]!.id)
 
@@ -14,13 +14,13 @@ it('keeps accounts apart', async () => {
 })
 
 it('never dates sample sessions in the future', async () => {
-  const api = mockBackend.forUser({ id: 'c', name: 'C' })
+  const api = mockBackend.forUser({ id: 'c', name: 'C' }, () => {})
   const [latest] = await api.listSessions()
   expect(Date.parse(latest!.finishedAt)).toBeLessThan(Date.now())
 })
 
 it('gives settings saved before backgrounds existed a default', async () => {
-  const api = mockBackend.forUser({ id: 'd', name: 'D' })
+  const api = mockBackend.forUser({ id: 'd', name: 'D' }, () => {})
   await api.listSessions()
   const key = userKey('d', 'data')
   const data = JSON.parse(storage.get(key)!)

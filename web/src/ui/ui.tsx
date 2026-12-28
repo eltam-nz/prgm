@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ApiError, UnreachableError } from '../api/errors'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
 
@@ -114,8 +115,9 @@ export function Confirm({ title, body, action, danger, onConfirm, onClose, cance
   )
 }
 
-export function ErrorNote({ children }: { children: ReactNode }) {
-  return <p role="alert" className="my-3 font-semibold text-danger-text">{children}</p>
+export function ErrorNote({ children, error }: { children: ReactNode; error?: unknown }) {
+  const reason = error instanceof ApiError || error instanceof UnreachableError ? error.message : ''
+  return <p role="alert" className="my-3 font-semibold text-danger-text">{children} {reason}</p>
 }
 
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {

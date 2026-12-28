@@ -11,10 +11,11 @@
     "dev": "npm run dev -w web",
     "build": "npm run build -w web && npm run build -w server",
     "build:preview": "npm run build:preview -w web",
-    "typecheck": "tsc -p tsconfig.json && tsc -p server/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p server/tsconfig.json && tsc -p tests/tsconfig.json",
     "test": "vitest run",
     "dev:server": "npm run dev -w server",
-    "start": "npm run start -w server"
+    "start": "npm run start -w server",
+    "demo": "npm run dev -w web -- --mode preview"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
