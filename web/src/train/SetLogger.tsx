@@ -120,7 +120,7 @@ function ExerciseBlock({ entry, exercise, previous, previousLoaded, unit, onChan
                 onClick={() => updateSet(i, {
                   ...(before.weightKg === 0 ? { weight: '' } : weightFromKg(before.weightKg, unit)), reps: String(before.reps),
                 })}
-                className="min-h-11 justify-self-start rounded-xl bg-inset px-2.5 text-left whitespace-nowrap tabular-nums hover:bg-surface">
+                className="min-h-11 justify-self-start rounded-xl bg-inset px-2.5 text-left whitespace-nowrap tabular-nums hover:bg-hover">
                 {formatSet(before, unit)}
               </button>
             ) : (

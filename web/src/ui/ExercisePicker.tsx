@@ -22,7 +22,7 @@ export function ExercisePicker({ title, exclude, onPick, onClose }: {
         {shown.map((e) => (
           <li key={e.id}>
             <button type="button" onClick={() => onPick(e)}
-              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-surface">
+              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-hover">
               <span className="font-medium">{e.name}</span>
               <span className="text-right text-[15px] text-muted">{e.muscleGroups.join(', ')}</span>
             </button>

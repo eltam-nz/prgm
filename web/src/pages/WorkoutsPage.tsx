@@ -18,7 +18,7 @@ export function WorkoutsPage() {
       <ul className="grid gap-3 lg:grid-cols-2">
         {workouts.map((w, i) => (
           <li key={w.id}>
-            <Link to={`/workouts/${w.id}`} className="card block h-full hover:bg-raised">
+            <Link to={`/workouts/${w.id}`} className="card block h-full hover:bg-hover">
               <span className="flex items-center gap-3">
                 <WorkoutTile index={i} />
                 <span className="mr-auto text-xl font-bold wrap-anywhere">{w.name}</span>

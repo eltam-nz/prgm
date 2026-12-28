@@ -65,7 +65,7 @@ function Editor({ existing, library }: { existing: Exercise | undefined; library
                 return (
                   <button key={m} type="button" aria-pressed={on} onClick={() => toggle(m)}
                     className={`inline-flex min-h-11 items-center gap-1.5 rounded-2xl border px-3.5 font-semibold ${
-                      on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong bg-inset hover:bg-surface'}`}>
+                      on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong bg-inset hover:bg-hover'}`}>
                     {on && <Icon name="check" size={16} />}{m}
                   </button>
                 )

@@ -33,10 +33,13 @@
 :root {
   color-scheme: dark;
   --surface: rgb(255 255 255 / 0.07);
+  /* Darkens: lightening glass under white text drops it below 4.5:1. */
+  --hover: rgb(0 0 0 / 0.14);
   --raised: rgb(255 255 255 / 0.16);
   --inset: rgb(0 0 0 / 0.2);
   --line: rgb(255 255 255 / 0.2);
-  --line-strong: rgb(255 255 255 / 0.55);
+  /* Control borders: at least 3:1 against a glass panel. */
+  --line-strong: rgb(255 255 255 / 0.75);
   --ink: #ffffff;
   --muted: rgb(255 255 255 / 0.94);
   /* Pastels are fills and icons, with dark text on top. */
@@ -56,6 +59,7 @@
   --font-sans: 'Nunito Variable', system-ui, sans-serif;
   --color-solid: var(--solid);
   --color-surface: var(--surface);
+  --color-hover: var(--hover);
   --color-raised: var(--raised);
   --color-inset: var(--inset);
   --color-line: var(--line);
