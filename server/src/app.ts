@@ -1,4 +1,3 @@
-import cookie from '@fastify/cookie'
 import fastifyStatic from '@fastify/static'
 import Database from 'better-sqlite3'
 import Fastify from 'fastify'
@@ -8,14 +7,16 @@ import type { User } from '@prgm/shared'
 import {
   exerciseSchema, idSchema, sessionSchema, settingsSchema, timeSchema, workoutSchema,
 } from '@prgm/shared/schemas'
-import { registerAuth } from './auth'
 import type { Db } from './db'
+import type { Eltam, Person } from './eltam'
 import { createStore } from './store'
 import type { Store } from './store'
-import { ensureOwner } from './users'
+import { accountFor } from './users'
+import type { Links } from './users'
 
 declare module 'fastify' {
   interface FastifyRequest {
+    person: Person | null
     user: User | null
     store: Store | null
   }
@@ -23,18 +24,24 @@ declare module 'fastify' {
 
 export interface AppOptions {
   db: Db
-  password?: string | null
-  trustProxy?: boolean
+  /** Decides who each request is from. There is no way to run without it. */
+  eltam: Pick<Eltam, 'handle'>
+  links?: Links
   /** The built web app to serve, if any. */
   webDir?: string | null
   logger?: FastifyServerOptions['logger']
 }
 
-export async function buildApp({ db, password = null, trustProxy = false, webDir = null, logger = false }: AppOptions) {
-  // Trust one hop: the address the proxy itself added, which is the last one.
-  // Anything before it was sent by the visitor, who could fake it to dodge the login limit.
-  const app = Fastify({ logger, trustProxy: trustProxy ? (_address, hop) => hop === 0 : false })
-  await app.register(cookie)
+export async function buildApp({ db, eltam, links = new Map(), webDir = null, logger = false }: AppOptions) {
+  const app = Fastify({ logger })
+
+  // First, so that nothing answers a stranger: not files, not unknown addresses, not routes added later.
+  app.decorateRequest('person', null)
+  app.addHook('onRequest', async (request, reply) => {
+    const who = await eltam.handle(request.raw, reply.raw)
+    if (who === null) return reply.hijack()
+    request.person = who === 'public' ? null : who
+  })
 
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
     if (error instanceof z.ZodError) {
@@ -67,8 +74,9 @@ export async function buildApp({ db, password = null, trustProxy = false, webDir
       root: webDir,
       cacheControl: false,
       setHeaders(response, path) {
-        // Vite names assets after their contents, so only the page itself can change.
-        response.header('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache')
+        // Vite names assets after their contents. The page isn't kept, so Back after signing out can't show it.
+        response.header('Cache-Control', path.includes('/assets/') ? 'private, max-age=31536000, immutable'
+          : path.endsWith('.html') ? 'private, no-store' : 'no-cache')
       },
     })
   }
@@ -85,16 +93,14 @@ export async function buildApp({ db, password = null, trustProxy = false, webDir
     return { ok: true }
   })
 
-  const currentUser = registerAuth(app, db, ensureOwner(db), password)
-
   app.decorateRequest('user', null)
   app.decorateRequest('store', null)
 
   // Everything in here needs an account, so a new route can't forget to check.
   await app.register(async (api) => {
     api.addHook('onRequest', async (request, reply) => {
-      const user = currentUser(request)
-      if (!user) return reply.code(401).send({ error: 'Sign in first' })
+      if (!request.person) return reply.code(401).send({ error: 'Sign in first.' })
+      const user = accountFor(db, request.person, links, (message) => app.log.info(message))
       request.user = user
       request.store = createStore(db, user.id)
     })
@@ -103,7 +109,7 @@ export async function buildApp({ db, password = null, trustProxy = false, webDir
     /** The id in the address wins, so one record can't be saved over another. */
     const bodyWithId = (request: FastifyRequest) => ({ ...z.looseObject({}).parse(request.body), id: idOf(request) })
 
-    api.get('/me', async (request) => ({ user: request.user, canSignOut: password !== null }))
+    api.get('/me', async (request) => ({ user: request.user }))
 
     api.get('/exercises', async (request) => store(request).listExercises())
     api.put('/exercises/:id', async (request) =>

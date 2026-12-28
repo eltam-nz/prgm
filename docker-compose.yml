@@ -6,9 +6,10 @@ services:
     restart: unless-stopped
     environment:
       # Set in a .env file next to this one; see .env.example.
-      PRGM_PASSWORD: ${PRGM_PASSWORD:?Set PRGM_PASSWORD, because the tunnel puts this app on the internet}
-      # Only cloudflared can reach the app, so its X-Forwarded-* headers are safe to use.
-      TRUST_PROXY: "true"
+      ELTAM_URL: ${ELTAM_URL:?from Eltam, under Apps}
+      ELTAM_APP_KEY: ${ELTAM_APP_KEY:?from Eltam, under Apps}
+      # Must be set, even if empty: signing in without it would start an empty account instead.
+      ELTAM_LINK: ${ELTAM_LINK?Set it to your-eltam-username:owner to keep existing data, or leave it empty on a new install}
     # No ports are published. In Cloudflare, point the hostname at http://prgm:3000
     networks:
       - proxy
@@ -20,7 +21,7 @@ services:
       - no-new-privileges:true
 
 networks:
-  # Shared with the cloudflared container, and created outside this file.
+  # Shared with cloudflared and Eltam, and created outside this file.
   proxy:
     external: true
 

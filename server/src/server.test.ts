@@ -10,19 +10,25 @@ import { migrate, openDb } from './db'
 import type { Db } from './db'
 import { migrations } from './migrations'
 import { createStore } from './store'
-import { createUser } from './users'
+import { standInEltam } from '../../tests/standInEltam'
+import { accountFor, createUser, readLinks, waitingAccounts } from './users'
 
 let db: Db
 let app: Awaited<ReturnType<typeof buildApp>>
 beforeEach(async () => {
   db = openDb(':memory:')
-  app = await buildApp({ db })
+  // An account from before Eltam, and the person it belongs to.
+  createUser(db, { id: 'owner', name: 'You' })
+  app = await build()
 })
 
+const build = (webDir: string | null = null) =>
+  buildApp({ db, webDir, eltam: standInEltam, links: readLinks(db, 'matt:owner') })
+
 type Method = 'GET' | 'PUT' | 'POST' | 'DELETE'
-async function call(method: Method, url: string, payload?: object, cookies?: Record<string, string>) {
-  const res = await app.inject({ method, url, ...(payload && { payload }), ...(cookies && { cookies }) })
-  return { status: res.statusCode, body: res.body ? res.json() : null, cookies: res.cookies }
+async function call(method: Method, url: string, payload?: object, person = 'matt') {
+  const res = await app.inject({ method, url, ...(payload && { payload }), cookies: { person } })
+  return { status: res.statusCode, body: res.body ? res.json() : null }
 }
 
 const workout = (id: string, ...exerciseIds: string[]): Input<Workout> => ({
@@ -45,10 +51,11 @@ describe('a new install', () => {
     expect((await call('GET', '/api/settings')).body).toEqual({ userId: 'owner', unit: 'kg', background: 'sand' })
     expect((await call('GET', '/api/health')).body).toEqual({ ok: true })
   })
-  it('keeps the same owner on restart', async () => {
-    const again = await buildApp({ db })
-    expect((await again.inject('/api/me')).json()).toEqual({ user: { id: 'owner', name: 'You' }, canSignOut: false })
-    expect(db.prepare('SELECT count(*) AS n FROM users').get()).toEqual({ n: 1 })
+  it('keeps the same account on restart', async () => {
+    const me = { user: { id: 'owner', name: 'Matt' } }
+    expect((await call('GET', '/api/me')).body).toEqual(me)
+    app = await build()
+    expect((await call('GET', '/api/me')).body).toEqual(me)
   })
 })
 
@@ -201,64 +208,58 @@ describe('separate accounts', () => {
   })
 })
 
-describe('with a password', () => {
-  beforeEach(async () => { app = await buildApp({ db, password: 'correct horse' }) })
-  const login = async (password: string) => call('POST', '/api/login', { password })
-
-  it('guards every data route', async () => {
+describe('signing in with Eltam', () => {
+  it('guards every address except the health check', async () => {
     const routes: [Method, string][] = [
       ['GET', '/api/me'], ['GET', '/api/exercises'], ['PUT', '/api/exercises/x'], ['GET', '/api/workouts'],
       ['PUT', '/api/workouts/x'], ['GET', '/api/sessions'], ['PUT', '/api/sessions/x'], ['DELETE', '/api/sessions/x'],
-      ['GET', '/api/previous?workoutId=x'], ['GET', '/api/settings'], ['PUT', '/api/settings'],
+      ['GET', '/api/previous?workoutId=x'], ['GET', '/api/settings'], ['PUT', '/api/settings'], ['GET', '/'], ['GET', '/nope'],
     ]
-    for (const [method, url] of routes) expect((await call(method, url)).status, `${method} ${url}`).toBe(401)
-    expect((await call('GET', '/api/health')).status).toBe(200)
+    for (const [method, url] of routes) expect((await call(method, url, undefined, 'nobody')).status, `${method} ${url}`).toBe(401)
+    expect((await call('GET', '/api/health', undefined, 'nobody')).status).toBe(200)
+    for (const url of ['/api/login', '/api/logout']) expect((await call('POST', url)).status).toBe(404)
   })
-  it('logs in and out', async () => {
-    expect((await login('wrong')).status).toBe(401)
-    const { status, cookies } = await login('correct horse')
-    expect(status).toBe(200)
-    expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: 'Strict' })
-    const jar = { prgm_login: cookies[0]!.value }
-    expect((await call('GET', '/api/me', undefined, jar)).body).toEqual({ user: { id: 'owner', name: 'You' }, canSignOut: true })
-    expect(JSON.stringify(db.prepare('SELECT * FROM logins').all())).not.toContain(jar.prgm_login)
-    await call('POST', '/api/logout', undefined, jar)
-    expect((await call('GET', '/api/me', undefined, jar)).status).toBe(401)
+  it('gives each person their own data, and nobody else’s', async () => {
+    await put('workouts', workout('push', 'bench-press'))
+    await put('sessions', session('s', 'push', '2026-01-02T10:00:00.000Z'))
+    const robin = (method: Method, url: string, body?: object) => call(method, url, body, 'robin')
+    expect((await robin('GET', '/api/me')).body.user).toMatchObject({ name: 'Robin' })
+    expect((await robin('GET', '/api/exercises')).body).toHaveLength(40)
+    expect((await robin('GET', '/api/workouts')).body).toEqual([])
+    expect((await robin('GET', '/api/sessions')).body).toEqual([])
+    await robin('DELETE', '/api/sessions/s')
+    await robin('PUT', '/api/workouts/push', { ...workout('push', 'dip'), name: 'Theirs', userId: 'owner' })
+    expect((await call('GET', '/api/sessions')).body).toHaveLength(1)
+    expect((await call('GET', '/api/workouts')).body[0]).toMatchObject({ name: 'push', exercises: [{ exerciseId: 'bench-press' }] })
   })
-  it('signs devices out when the password changes or the login expires', async () => {
-    const jar = { prgm_login: (await login('correct horse')).cookies[0]!.value }
-    app = await buildApp({ db, password: 'new one' })
-    expect((await call('GET', '/api/me', undefined, jar)).status).toBe(401)
-    app = await buildApp({ db, password: 'correct horse' })
-    expect((await call('GET', '/api/me', undefined, jar)).status).toBe(200)
-    db.prepare("UPDATE logins SET expires_at = '2020-01-01T00:00:00.000Z'").run()
-    expect((await call('GET', '/api/me', undefined, jar)).status).toBe(401)
+  it('links the old account once, then goes only by Eltam’s id', () => {
+    const links = readLinks(db, ' Matt : owner ')
+    const log: string[] = []
+    const account = (id: string, username: string, name = 'X') => accountFor(db, { id, username, name }, links, (m) => log.push(m))
+    // Signing in first doesn't get you someone else's data.
+    expect(account('r', 'robin').id).not.toBe('owner')
+    expect(waitingAccounts(db)).toEqual(['owner'])
+    expect(account('m', 'MATT', 'Matt')).toEqual({ id: 'owner', name: 'Matt' })
+    expect(account('m', 'renamed', 'Matthew')).toEqual({ id: 'owner', name: 'Matthew' })
+    // Someone who takes the old username later starts empty.
+    const later = account('z', 'matt')
+    expect(later.id).not.toBe('owner')
+    expect(account('z', 'matt')).toEqual(later)
+    expect(waitingAccounts(db)).toEqual([])
+    expect(log).toHaveLength(3)
   })
-  it('stops guessing after ten wrong tries', async () => {
-    for (let i = 0; i < 10; i++) expect((await login('nope')).status).toBe(401)
-    expect((await login('correct horse')).status).toBe(429)
-  })
-})
-
-describe('behind a proxy', () => {
-  const login = (password: string, forwardedFor: string) => app.inject({
-    method: 'POST', url: '/api/login', payload: { password },
-    headers: { 'x-forwarded-for': forwardedFor, 'x-forwarded-proto': 'https' },
-  })
-  it('limits guesses by the address the proxy saw, not one the visitor made up', async () => {
-    app = await buildApp({ db, password: 'secret', trustProxy: true })
-    for (let i = 0; i < 10; i++) expect((await login('nope', `10.0.0.${i}, 203.0.113.9`)).statusCode).toBe(401)
-    expect((await login('secret', '10.0.0.99, 203.0.113.9')).statusCode).toBe(429)
-    const other = await login('secret', '203.0.113.50')
-    expect(other.statusCode).toBe(200)
-    expect(other.cookies[0]).toMatchObject({ secure: true })
+  it('refuses a link that could give data to the wrong person', () => {
+    expect(readLinks(db, '').size).toBe(0)
+    for (const bad of ['matt', 'matt:', ':owner', 'matt:nobody', 'matt:owner,robin:owner', 'matt:owner,MATT:owner', 'a:b:c']) {
+      expect(() => readLinks(db, bad), bad).toThrow(/ELTAM_LINK/)
+    }
   })
 })
 
 describe('errors', () => {
   it('answers in JSON without leaking details', async () => {
     expect(await call('GET', '/api/nope')).toMatchObject({ status: 404, body: { error: 'Not found' } })
-    const bad = await app.inject({ method: 'PUT', url: '/api/settings', payload: '{', headers: { 'content-type': 'application/json' } })
+    const bad = await app.inject({ method: 'PUT', url: '/api/settings', payload: '{', headers: { 'content-type': 'application/json' }, cookies: { person: 'matt' } })
     expect(bad.statusCode).toBe(400)
     db.exec('DROP TABLE sets')
     expect(await call('GET', '/api/sessions')).toMatchObject({ status: 500, body: { error: 'Something went wrong on the server' } })
@@ -271,10 +272,10 @@ describe('the web app', () => {
     mkdirSync(join(webDir, 'assets'))
     writeFileSync(join(webDir, 'index.html'), '<h1>app</h1>')
     writeFileSync(join(webDir, 'assets/a.js'), '1')
-    app = await buildApp({ db, webDir })
-    const get = (url: string, accept = 'text/html') => app.inject({ url, headers: { accept } })
+    app = await build(webDir)
+    const get = (url: string, accept = 'text/html') => app.inject({ url, headers: { accept }, cookies: { person: 'matt' } })
     for (const url of ['/', '/progress/sessions/abc']) expect(await get(url)).toMatchObject({ statusCode: 200, body: '<h1>app</h1>' })
-    expect((await get('/')).headers['cache-control']).toBe('no-cache')
+    expect((await get('/')).headers['cache-control']).toBe('private, no-store')
     expect((await get('/assets/a.js')).headers['cache-control']).toContain('immutable')
     expect((await get('/assets/gone.js', '*/*')).statusCode).toBe(404)
     expect((await get('/api/nope')).statusCode).toBe(404)
@@ -288,6 +289,7 @@ describe('migrations', () => {
     migrate(old, migrations.slice(0, 1))
     old.exec(`
       INSERT INTO users VALUES ('owner', 'You', '2026-01-01');
+      INSERT INTO logins VALUES ('hash', 'owner', '2030-01-01');
       INSERT INTO exercises VALUES ('owner', 'mine', 'My Row', 'Back', 'Cable', 'slow', 1);
       INSERT INTO workouts VALUES ('owner', 'w', 'Pull', 0, '2026-01-01');
       INSERT INTO workout_exercises VALUES ('owner', 'w', 'mine', 1, 4, 6, 8);
@@ -303,6 +305,8 @@ describe('migrations', () => {
     expect(store.listSessions()[0]!.exercises).toEqual([
       { exerciseId: 'mine', exerciseName: 'My Row', target: { sets: 4 }, sets: [{ position: 1, weightKg: 62.5, reps: 8 }] },
     ])
+    expect(waitingAccounts(old)).toEqual(['owner'])
+    expect(old.prepare('SELECT * FROM logins').all()).toEqual([])
     expect(old.pragma('foreign_key_check')).toEqual([])
   })
   it('run once, roll back on failure and refuse a newer database', () => {

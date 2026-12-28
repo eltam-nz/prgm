@@ -51,15 +51,13 @@ export interface Sync {
 
 export interface SignedInUser {
   user: User
-  /** False when the server has no password. */
-  canSignOut: boolean
 }
 
 export interface Backend {
   /** Null means nobody is signed in. */
   currentUser(): Promise<SignedInUser | null>
-  signIn(password: string): Promise<SignedInUser>
-  signOut(user: User): Promise<void>
+  /** Null when there is nothing to sign out of. */
+  signOut: ((user: User) => Promise<void>) | null
   /** `onSignedOut` is called if the server stops accepting the login. */
   forUser(user: User, onSignedOut: () => void): Api
 }

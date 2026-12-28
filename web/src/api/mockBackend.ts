@@ -13,7 +13,7 @@ export interface UserData {
   settings: Settings
 }
 
-const SAMPLE = { user: { id: 'sample-user', name: 'You' }, canSignOut: false }
+const SAMPLE = { user: { id: 'sample-user', name: 'You' } }
 const SYNCED: SyncStatus = { reachable: true, waiting: 0, rejected: [] }
 
 export function resetSampleData(userId: string) {
@@ -92,9 +92,6 @@ export const mockBackend: Backend = {
   async currentUser() {
     return SAMPLE
   },
-  async signIn() {
-    return SAMPLE
-  },
-  async signOut() {},
+  signOut: null,
   forUser: createApi,
 }

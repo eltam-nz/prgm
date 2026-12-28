@@ -19,17 +19,27 @@ In a copy of this repository:
 cp .env.example .env
 ```
 
-Edit `.env` to set your password, then:
+People sign in with [Eltam](#signing-in), so add PRGM there first: **Apps > Add app**. Put the two settings it gives you in `.env`, then:
 
 ```bash
 docker compose up -d --build
 ```
 
-The app joins an existing Docker network called `proxy`, shared with a cloudflared container, and opens no ports of its own. In the Cloudflare dashboard, add a public hostname to the tunnel with the service `http://prgm:3000`. If the network doesn't exist yet, run `docker network create proxy` and attach cloudflared to it.
+The app joins an existing Docker network called `proxy`, shared with cloudflared and Eltam, and opens no ports of its own. In the Cloudflare dashboard, add a public hostname to the tunnel with the service `http://prgm:3000`. If the network doesn't exist yet, run `docker network create proxy` and attach cloudflared to it.
 
-To also reach it on your home network, add `ports: ["3000:3000"]` to the service.
+It only works at its HTTPS address. Don't publish a port: browsers refuse the sign-in cookie over plain HTTP, so opening it by local IP address can't work.
 
 It restarts with Docker, runs without root, and keeps its data in the `prgm_data` volume. To update, get the new code and run the same `docker compose up -d --build`. The database is upgraded on start, so back up first.
+
+## Signing in
+
+Eltam holds everyone's username and PIN. PRGM asks it who someone is and keeps no passwords. Only the health check, the icons and the web app manifest open without signing in.
+
+Anyone Eltam gives access to PRGM gets their own empty account the first time they sign in. To give someone the data from before Eltam instead, set `ELTAM_LINK` to `their-eltam-username:owner` **before they first sign in**. It is used once, and after that the account follows their Eltam id even if they change username.
+
+If the wrong link was set and an empty account appeared, stop the app, restore the backup from before the change, correct `ELTAM_LINK` and start it again. Keep the value somewhere: a backup from before Eltam needs it again.
+
+If Eltam is down, people who were using PRGM in the last 15 minutes can carry on, and an open page keeps saving to the device. Nobody new can sign in.
 
 ## Back up and restore
 
@@ -68,36 +78,37 @@ Needs Node 22 or newer.
 ```bash
 npm install
 npm run build
-HOST=0.0.0.0 PRGM_PASSWORD=choose-one npm start
+ELTAM_URL=... ELTAM_APP_KEY=... npm start
 ```
 
-Data goes in `server/data/prgm.db`. `npm run backup -w server` backs it up.
+Open it at `http://localhost:3000`; any other address needs HTTPS in front. Data goes in `server/data/prgm.db`. `npm run backup -w server` backs it up.
 
-For development, run `npm run dev:server` and `npm run dev` in two terminals. `npm run demo` shows the UI with sample data and no server.
+For development, run `npm run dev:server` and `npm run dev` in two terminals, the first with the same two settings, and open the address Vite shows as `localhost`. `npm run demo` shows the UI with sample data and no server.
 
 `npm test`, `npm run typecheck` and `npm run build` cover every package. `npm run build:preview` makes a single HTML file for reviewing the UI.
 
 ## Server settings
 
-Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and turns on `TRUST_PROXY`, and takes `PRGM_PASSWORD` from `.env`:
+Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and takes the `ELTAM_` ones from `.env` or Portainer:
 
 | Name | Default | Meaning |
 |---|---|---|
-| `PRGM_PASSWORD` | none | Password for the app. Without one, anyone who can reach the server can use it. Changing it signs every device out. |
-| `HOST` | `127.0.0.1` | Address to listen on. `0.0.0.0` accepts other devices. |
+| `ELTAM_URL` | required | Where Eltam answers apps, from its Connect page |
+| `ELTAM_APP_KEY` | required | This app's key, from the same page. Keep it out of the repository |
+| `ELTAM_LINK` | none | Who gets an existing account, as `eltam-username:account` |
+| `HOST` | `127.0.0.1` | Address to listen on |
 | `PORT` | `3000` | |
 | `DATA_DIR` | `./data` | Where `prgm.db` is kept |
 | `WEB_DIR` | `web/dist` | The built web app to serve |
-| `TRUST_PROXY` | `false` | Set to `true` only when a single reverse proxy that sets `X-Forwarded-*` headers is in front |
 
 ## API
 
-All under `/api`, in JSON. Everything except `health`, `login` and `logout` needs a login when a password is set.
+All under `/api`, in JSON. Everything except `health` needs a login. Changes are only accepted from the app's own pages.
 
 | Route | |
 |---|---|
 | `GET /health` | |
-| `POST /login`, `POST /logout`, `GET /me` | |
+| `GET /me` | Signing in and out is under `/eltam/`, outside `/api` |
 | `GET /exercises`, `PUT /exercises/:id` | Archive by saving with `archived: true` |
 | `GET /workouts`, `PUT /workouts/:id` | Archived ones are left out |
 | `GET /sessions`, `PUT /sessions/:id`, `DELETE /sessions/:id` | Newest first |
@@ -116,7 +127,7 @@ The browser makes the ids and `PUT` replaces the whole record, so repeating a sa
 ## Layout
 
 - `shared/`: types, validation and pure training logic (previous-set lookup, 1RM, units)
-- `server/src/store.ts`: all SQL for training data; `auth.ts` decides which account a request belongs to; `migrations.ts` is the schema
+- `server/src/store.ts`: all SQL for training data; `eltam.ts` checks who a request is from, before anything else runs, and is copied from the eltam-login skill; `users.ts` finds their account; `migrations.ts` is the schema
 - `web/src/api/api.ts`: the only interface the pages use for data. `httpBackend.ts` talks to the server and handles being offline; `mockBackend.ts` is the sample data for the demo
 - `tests/`: the browser's client run against the real server over an unreliable network
 - `web/src/train/`: the session in progress, saved on the device at every keystroke
@@ -124,10 +135,9 @@ The browser makes the ids and `PUT` replaces the whole record, so repeating a sa
 
 ## Accounts
 
-The app has one account for now, but is built for several:
-
 - Every record has a `userId`, and each account owns its own exercise library.
 - Every database key and foreign key starts with the account id, so accounts can't clash or point into each other.
 - The UI's `Api` and the server's store are always bound to one account. The server takes it from the login and drops any `userId` it is sent.
-- `AccountProvider` is where sign-in plugs into the UI, and `auth.ts` into the server. Switching account rebuilds everything below it, so cached data can't cross over.
+- `users.eltam_id` links an account to a person in Eltam. The account's own id never changes, because data and browser storage use it.
+- In the UI, `AccountProvider` rebuilds everything below it for each account, so cached data can't cross over.
 - Browser storage is kept separately per account.

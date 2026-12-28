@@ -13,11 +13,18 @@ const CACHED_SESSIONS = 60
 const CACHES = ['exercises', 'workouts', 'sessions', 'settings'] as const
 const cacheKey = (userId: string, name: string) => userKey(userId, `cache-v2:${name}`)
 
+/** Unsent sessions and the session in progress stay, ready for the same person's next sign-in. */
+function forget(userId: string) {
+  storage.remove(LAST_USER)
+  for (const name of CACHES) storage.remove(cacheKey(userId, name))
+}
+const lastUser = () => JSON.parse(storage.get(LAST_USER) ?? 'null') as SignedInUser | null
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let status: number
   let data: unknown
   try {
-    const response = await fetch(`/api${path}`, {
+    const response = await fetch(path, {
       method,
       signal: AbortSignal.timeout(TIMEOUT_MS),
       ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
@@ -33,9 +40,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T
 }
 
-/** Refusals that sending the same thing again won't fix. */
+/** Refusals that sending the same thing again won't fix. A 403 is about the connection, not the session sent. */
 const isFinal = (error: unknown): error is ApiError =>
-  error instanceof ApiError && error.status < 500 && ![401, 408, 429].includes(error.status)
+  error instanceof ApiError && error.status < 500 && ![401, 403, 408, 429].includes(error.status)
 
 function createApi(user: User, onSignedOut: () => void): Api {
   const outbox = createOutbox(user.id)
@@ -63,12 +70,15 @@ function createApi(user: User, onSignedOut: () => void): Api {
 
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     try {
-      const result = await request<T>(method, path, body)
+      const result = await request<T>(method, `/api${path}`, body)
       reachable = true
       return result
     } catch (error) {
       reachable = !(error instanceof UnreachableError)
-      if (error instanceof ApiError && error.status === 401) onSignedOut()
+      if (error instanceof ApiError && error.status === 401) {
+        forget(user.id)
+        onSignedOut()
+      }
       throw error
     } finally {
       publish()
@@ -203,30 +213,27 @@ function createApi(user: User, onSignedOut: () => void): Api {
 export const httpBackend: Backend = {
   async currentUser() {
     try {
-      const me = await request<SignedInUser>('GET', '/me')
+      const me = await request<SignedInUser>('GET', '/api/me')
+      // Someone else has signed in on this device since.
+      const last = lastUser()
+      if (last && last.user.id !== me.user.id) forget(last.user.id)
       storage.set(LAST_USER, JSON.stringify(me))
       return me
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        storage.remove(LAST_USER)
+        const last = lastUser()
+        if (last) forget(last.user.id)
         return null
       }
       // The server is down, but this device was signed in: carry on with its copy.
-      const last = storage.get(LAST_USER)
-      if (last) return JSON.parse(last) as SignedInUser
+      const last = lastUser()
+      if (last) return last
       throw error
     }
   },
-  async signIn(password) {
-    const me = await request<SignedInUser>('POST', '/login', { password })
-    storage.set(LAST_USER, JSON.stringify(me))
-    return me
-  },
   async signOut(user) {
-    await request('POST', '/logout')
-    storage.remove(LAST_USER)
-    // Unsent sessions and the session in progress stay, ready for the next sign-in.
-    for (const name of CACHES) storage.remove(cacheKey(user.id, name))
+    await request('POST', '/eltam/sign-out')
+    forget(user.id)
   },
   forUser: createApi,
 }

@@ -5,13 +5,13 @@ import { expect, it } from 'vitest'
 import { backUp, restore } from './backupDb'
 import { openDb } from './db'
 import { createStore } from './store'
-import { ensureOwner } from './users'
+import { createUser } from './users'
 
 it('backs up a running database, restores it, and keeps what was replaced', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'prgm-'))
   const path = join(dir, 'prgm.db')
   const db = openDb(path)
-  ensureOwner(db)
+  createUser(db, { id: 'owner', name: 'You' })
   const add = (name: string) => createStore(db, 'owner').saveWorkout({ id: name, name, archived: false, exercises: [] })
   const names = (file: string) => {
     const opened = openDb(file)

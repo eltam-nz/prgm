@@ -106,4 +106,12 @@ export const migrations: string[] = [
   UPDATE exercises SET muscle_groups = json_array(muscle_group);
   ALTER TABLE exercises DROP COLUMN muscle_group;
   `,
+
+  // Eltam signs people in now. Accounts keep their own id, which their data and
+  // browsers use, and gain a link to the person in Eltam. Old logins are useless.
+  `
+  ALTER TABLE users ADD COLUMN eltam_id TEXT;
+  CREATE UNIQUE INDEX users_by_eltam_id ON users (eltam_id);
+  DELETE FROM logins;
+  `,
 ]

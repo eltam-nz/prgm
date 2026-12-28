@@ -11,7 +11,6 @@
     "restore": "node dist/restore.js"
   },
   "dependencies": {
-    "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
     "@prgm/shared": "*",
     "better-sqlite3": "^13.2.0",

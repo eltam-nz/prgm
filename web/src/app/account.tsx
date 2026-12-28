@@ -6,14 +6,23 @@ import type { Api, Backend, SignedInUser } from '../api/api'
 import { ApiError } from '../api/errors'
 import { DraftProvider } from '../train/DraftProvider'
 import { ErrorCard } from './ErrorPage'
-import { SignInPage } from './SignInPage'
 
 interface Account {
   user: User
   api: Api
-  /** Null when there is no password, so nothing to sign out of. */
+  /** Null when there is nothing to sign out of. */
   signOut: (() => Promise<void>) | null
 }
+
+/** The server's own page. Comes back to where the person was. */
+const SIGN_IN = '/eltam/sign-in'
+function GoToSignIn() {
+  useEffect(() => {
+    window.location.assign(`${SIGN_IN}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+  }, [])
+  return null
+}
+
 const AccountContext = createContext<Account | null>(null)
 
 export function useAccount(): Account {
@@ -39,9 +48,7 @@ export function AccountProvider({ backend, children }: { backend: Backend; child
 
   if (state.status === 'loading') return null
   if (state.status === 'error') return <ErrorCard error={state.error} />
-  if (!state.me) {
-    return <SignInPage onSignIn={async (password) => setState({ status: 'ready', me: await backend.signIn(password) })} />
-  }
+  if (!state.me) return <GoToSignIn />
   // The key gives each account a fresh tree, so no cached data can cross over.
   return <SignedIn key={state.me.user.id} backend={backend} me={state.me} onSignedOut={onSignedOut}>{children}</SignedIn>
 }
@@ -51,7 +58,7 @@ function SignedIn({ backend, me, onSignedOut, children }:
   const account = useMemo((): Account => ({
     user: me.user,
     api: backend.forUser(me.user, onSignedOut),
-    signOut: me.canSignOut ? async () => { await backend.signOut(me.user); onSignedOut() } : null,
+    signOut: backend.signOut && (async () => { await backend.signOut!(me.user); window.location.assign(SIGN_IN) }),
   }), [backend, me, onSignedOut])
   const [client] = useState(() => new QueryClient({
     defaultOptions: {

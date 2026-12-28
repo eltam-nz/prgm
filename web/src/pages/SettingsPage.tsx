@@ -85,6 +85,8 @@ export function SettingsPage() {
         )}
         {signOut && (
           <section className="card">
+            <h2 className="mb-1.5 font-semibold">Signed in as {user.name}</h2>
+            <p className="mb-3 text-[15px] text-muted">Your name and PIN are managed in Eltam.</p>
             {sync.waiting > 0 && (
               <p className="mb-3 text-[15px]">Sessions waiting to sync stay on this device until you sign in again.</p>
             )}

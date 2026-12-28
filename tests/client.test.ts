@@ -4,11 +4,13 @@ import type { Input, Session } from '@prgm/shared'
 import { buildApp } from '../server/src/app'
 import { openDb } from '../server/src/db'
 import { createStore } from '../server/src/store'
+import { createUser } from '../server/src/users'
 import type { Store } from '../server/src/store'
 import type { Api } from '../web/src/api/api'
 import { ApiError, UnreachableError } from '../web/src/api/errors'
 import { httpBackend } from '../web/src/api/httpBackend'
 import { storage } from '../web/src/api/storage'
+import { standInEltam } from './standInEltam'
 
 type Network = 'up' | 'down' | 'lost-reply' | 'wifi-login-page'
 let network: Network
@@ -21,12 +23,9 @@ let calls: string[]
 const signedOut = vi.fn()
 const saved = new Map<string, string>()
 
-async function start(password: string | null) {
-  app = await buildApp({ db, password })
-}
 beforeEach(async () => {
   network = 'up'
-  cookie = ''
+  cookie = 'person=matt'
   calls = []
   signedOut.mockClear()
   saved.clear()
@@ -39,17 +38,20 @@ beforeEach(async () => {
     calls.push(`${init.method} ${url}`)
     if (network === 'down') throw new TypeError('Failed to fetch')
     if (network === 'wifi-login-page') return new Response('<html>Welcome to GymWifi</html>')
+    if (url === '/eltam/sign-out') {
+      cookie = ''
+      return new Response(null, { status: 204 })
+    }
     const res = await app.inject({
       method: init.method as 'GET', url, ...(init.body ? { payload: init.body as string } : {}),
       headers: { ...(init.headers as Record<string, string>), cookie },
     })
-    const set = res.cookies.find((c) => c.name === 'prgm_login')
-    if (set) cookie = `prgm_login=${set.value}`
     if (network === 'lost-reply') throw new TypeError('Failed to fetch')
     return new Response(res.statusCode === 204 ? null : res.body, { status: res.statusCode })
   })
   db = openDb(':memory:')
-  await start(null)
+  createUser(db, { id: 'owner', name: 'You' })
+  app = await buildApp({ db, eltam: standInEltam, links: new Map([['matt', 'owner']]) })
   store = createStore(db, 'owner')
   store.saveWorkout({ id: 'push', name: 'Push', archived: false, exercises: [{ exerciseId: 'bench-press', sets: 3 }] })
   await open()
@@ -165,26 +167,31 @@ it('says so when there is nothing on the device to fall back on', async () => {
 })
 const onlineExercise = async () => store.listExercises()[0]
 
-it('signs in, survives the login ending mid-session, and signs out', async () => {
-  await start('secret')
-  await expect(httpBackend.signIn('wrong')).rejects.toMatchObject({ status: 401 })
-  expect(await httpBackend.signIn('secret')).toEqual({ user: { id: 'owner', name: 'You' }, canSignOut: true })
-  await open()
+it('keeps unsent work when the login ends mid-session, and clears the rest', async () => {
   await api.listSessions()
-
   cookie = ''
   await api.saveSession(session('a', 1))
   expect(signedOut).toHaveBeenCalled()
+  expect(leftBehind()).toEqual([])
   expect(await httpBackend.currentUser()).toBeNull()
 
-  const { user } = await httpBackend.signIn('secret')
+  // Someone else using this device sees none of it, and doesn't send it as theirs.
+  cookie = 'person=robin'
+  await open()
+  expect(await api.listSessions()).toEqual([])
+  expect(api.sync.status().waiting).toBe(0)
+  await api.sync.retry()
+  expect(onServer()).toEqual([])
+
+  cookie = 'person=matt'
   await open()
   expect(api.sync.status().waiting).toBe(1)
   await api.sync.retry()
   expect(onServer()).toEqual([['a', 80]])
 
-  await httpBackend.signOut(user)
+  await httpBackend.signOut!((await httpBackend.currentUser())!.user)
   expect(await httpBackend.currentUser()).toBeNull()
-  expect([...saved.keys()].filter((k) => k.includes('cache') || k.includes('last-user'))).toEqual([])
+  expect(leftBehind()).toEqual([])
   expect(storage.get('prgm:v1:owner:outbox')).toBeNull()
 })
+const leftBehind = () => [...saved.keys()].filter((k) => k.includes('cache') || k.includes('last-user'))
