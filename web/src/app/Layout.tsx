@@ -29,7 +29,13 @@ export function Layout() {
   const link = 'flex items-center font-semibold rounded-2xl'
   return (
     <>
-      <div className="glass-backdrop md:room fixed inset-0 -z-10" />
+      {/*
+        iOS 26 blurs the top of home-screen apps, unless a solid, full-width bar
+        over 10px tall is fixed there. The backdrop is moved down to end in the
+        same flat colour at the top, so the bar can't be seen.
+      */}
+      <div className="glass-backdrop md:room fixed inset-0 -z-10 [--light-y:45%]" />
+      <div className="fixed inset-x-0 top-0 z-20 h-3 bg-[var(--mid)] md:hidden" />
       <div className="md:glass-backdrop md:fixed md:inset-5 md:mx-auto md:grid md:max-w-6xl md:grid-cols-[13.5rem_minmax(0,1fr)] md:overflow-hidden md:rounded-[32px] md:border md:border-line md:shadow-2xl">
         <header className="flex h-14 items-center justify-between px-4 md:h-auto md:flex-col md:items-stretch md:justify-start md:overflow-y-auto md:bg-inset md:p-4">
           <NavLink to="/" className="flex items-center gap-2 py-2 text-2xl font-extrabold tracking-wide md:mb-5 md:px-3">
