@@ -2,7 +2,6 @@ name: prgm
 services:
   prgm:
     build: .
-    image: prgm
     container_name: prgm
     restart: unless-stopped
     environment:
