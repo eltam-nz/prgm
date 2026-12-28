@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/dist-preview
+**/data
+**/.env
+**/*.log
+.git
+.github
+.claude
+README.md
+Dockerfile
+docker-compose.yml

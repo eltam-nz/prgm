@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+
+/*
+ * Frosted glass over a soft backdrop, white type, pastel accents.
+ * The background shades are computed, not eyeballed: white text stays above
+ * 4.5:1 on a glass panel over the lightest part (--light) of every one.
+ */
+[data-background='sand'] {
+  --light: #746250; --mid: #6a5a4a; --deep: #53473a; --warm: #705444; --solid: #56493b;
+  --outer: #aa9885; --outer-light: #c6b9ad; --outer-deep: #86725d;
+}
+[data-background='clay'] {
+  --light: #825d4f; --mid: #775649; --deep: #5d4339; --warm: #7f4941; --solid: #60453b;
+  --outer: #b8988c; --outer-light: #d3bfb8; --outer-deep: #976c5c;
+}
+[data-background='sage'] {
+  --light: #506c54; --mid: #4a644e; --deep: #3a4e3d; --warm: #456845; --solid: #3b503f;
+  --outer: #81a287; --outer-light: #a6bdaa; --outer-deep: #5d7e62;
+}
+[data-background='ocean'] {
+  --light: #4d697d; --mid: #476073; --deep: #374b5a; --warm: #3f6b7b; --solid: #394e5d;
+  --outer: #85a0b4; --outer-light: #b0c1ce; --outer-deep: #597a92;
+}
+[data-background='plum'] {
+  --light: #7e5b70; --mid: #745467; --deep: #5b4251; --warm: #7a4e6f; --solid: #5d4453;
+  --outer: #b69bab; --outer-light: #d5c5cf; --outer-deep: #926a82;
+}
+[data-background='charcoal'] {
+  --light: #373c43; --mid: #32373e; --deep: #272b30; --warm: #313940; --solid: #292c32;
+  --outer: #555d68; --outer-light: #68717f; --outer-deep: #40454e;
+}
+
+:root {
+  color-scheme: dark;
+  --surface: rgb(255 255 255 / 0.07);
+  --raised: rgb(255 255 255 / 0.16);
+  --inset: rgb(0 0 0 / 0.2);
+  --line: rgb(255 255 255 / 0.2);
+  --line-strong: rgb(255 255 255 / 0.55);
+  --ink: #ffffff;
+  --muted: rgb(255 255 255 / 0.94);
+  /* Pastels are fills and icons, with dark text on top. */
+  --accent: #c1ebcc;
+  --peach: #ffd3b8;
+  --lilac: #dcd0f7;
+  --butter: #fbe9ac;
+  --sky: #bfe0f5;
+  --rose: #ffc6bd;
+  --on-accent: #22302a;
+  /* Pastel tints light enough for small text on glass. */
+  --accent-text: #e9faed;
+  --danger-text: #fff2ef;
+}
+
+@theme inline {
+  --font-sans: 'Nunito Variable', system-ui, sans-serif;
+  --color-solid: var(--solid);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-inset: var(--inset);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--rose);
+  --color-danger-text: var(--danger-text);
+}
+
+@layer base {
+  body { background: var(--mid); color: var(--ink); overflow-x: clip; }
+  button, a, select, summary { touch-action: manipulation; }
+  button:not(:disabled), select { cursor: pointer; }
+  option { background: var(--solid); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@utility glass-backdrop {
+  background:
+    radial-gradient(60% 45% at 45% var(--light-y, 0%), var(--light), transparent),
+    radial-gradient(55% 40% at 65% 100%, var(--warm), transparent),
+    radial-gradient(50% 60% at 0% 60%, var(--deep), transparent),
+    var(--mid);
+}
+
+@utility room {
+  background:
+    radial-gradient(40% 50% at 78% 0%, var(--outer-light), transparent),
+    radial-gradient(60% 45% at 30% 105%, var(--outer-light), transparent),
+    linear-gradient(115deg, var(--outer-deep), var(--outer) 55%, var(--outer-deep));
+}
+
+@utility card {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 24px;
+  background: var(--surface);
+  padding: 16px;
+}
+
+/* Rows separated by hairlines, for lists inside a card. */
+@utility rows {
+  & > * + * { border-top: 1px solid var(--line); }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--inset);
+  color: var(--ink);
+  /* 16px stops iOS zooming in on focus. */
+  font-size: 16px;
+  &::placeholder { color: var(--muted); }
+}
