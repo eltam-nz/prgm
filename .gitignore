@@ -3,4 +3,4 @@ dist/
 dist-preview/
 *.log
 .env
-/data/
+data/

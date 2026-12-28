@@ -4,14 +4,17 @@
   "type": "module",
   "workspaces": [
     "shared",
-    "web"
+    "web",
+    "server"
   ],
   "scripts": {
     "dev": "npm run dev -w web",
-    "build": "npm run build -w web",
+    "build": "npm run build -w web && npm run build -w server",
     "build:preview": "npm run build:preview -w web",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "typecheck": "tsc -p tsconfig.json && tsc -p server/tsconfig.json",
+    "test": "vitest run",
+    "dev:server": "npm run dev -w server",
+    "start": "npm run start -w server"
   },
   "devDependencies": {
     "typescript": "^7.1.2",
