@@ -230,6 +230,21 @@ describe('with a password', () => {
   })
 })
 
+describe('behind a proxy', () => {
+  const login = (password: string, forwardedFor: string) => app.inject({
+    method: 'POST', url: '/api/login', payload: { password },
+    headers: { 'x-forwarded-for': forwardedFor, 'x-forwarded-proto': 'https' },
+  })
+  it('limits guesses by the address the proxy saw, not one the visitor made up', async () => {
+    app = await buildApp({ db, password: 'secret', trustProxy: true })
+    for (let i = 0; i < 10; i++) expect((await login('nope', `10.0.0.${i}, 203.0.113.9`)).statusCode).toBe(401)
+    expect((await login('secret', '10.0.0.99, 203.0.113.9')).statusCode).toBe(429)
+    const other = await login('secret', '203.0.113.50')
+    expect(other.statusCode).toBe(200)
+    expect(other.cookies[0]).toMatchObject({ secure: true })
+  })
+})
+
 describe('errors', () => {
   it('answers in JSON without leaking details', async () => {
     expect(await call('GET', '/api/nope')).toMatchObject({ status: 404, body: { error: 'Not found' } })

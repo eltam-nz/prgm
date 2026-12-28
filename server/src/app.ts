@@ -31,7 +31,9 @@ export interface AppOptions {
 }
 
 export async function buildApp({ db, password = null, trustProxy = false, webDir = null, logger = false }: AppOptions) {
-  const app = Fastify({ logger, trustProxy })
+  // Trust one hop: the address the proxy itself added, which is the last one.
+  // Anything before it was sent by the visitor, who could fake it to dodge the login limit.
+  const app = Fastify({ logger, trustProxy: trustProxy ? (_address, hop) => hop === 0 : false })
   await app.register(cookie)
 
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {

@@ -25,11 +25,11 @@ Edit `.env` to set your password, then:
 docker compose up -d --build
 ```
 
-Open port 3000 on that computer's address. It restarts with Docker, runs without root, and keeps its data in the `prgm_data` volume.
+The app joins an existing Docker network called `proxy`, shared with a cloudflared container, and opens no ports of its own. In the Cloudflare dashboard, add a public hostname to the tunnel with the service `http://prgm:3000`. If the network doesn't exist yet, run `docker network create proxy` and attach cloudflared to it.
 
-To update, get the new code and run the same `docker compose up -d --build`. The database is upgraded on start, so back up first.
+To also reach it on your home network, add `ports: ["3000:3000"]` to the service.
 
-To reach it from outside your home, put a reverse proxy with HTTPS in front (Caddy, Traefik, nginx), set `TRUST_PROXY=true`, and set a password. Or use a VPN such as WireGuard or Tailscale.
+It restarts with Docker, runs without root, and keeps its data in the `prgm_data` volume. To update, get the new code and run the same `docker compose up -d --build`. The database is upgraded on start, so back up first.
 
 ## Back up and restore
 
@@ -79,7 +79,7 @@ For development, run `npm run dev:server` and `npm run dev` in two terminals. `n
 
 ## Server settings
 
-Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and takes `PRGM_PASSWORD`, `PRGM_PORT` and `TRUST_PROXY` from `.env`:
+Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and turns on `TRUST_PROXY`, and takes `PRGM_PASSWORD` from `.env`:
 
 | Name | Default | Meaning |
 |---|---|---|
@@ -88,7 +88,7 @@ Set as environment variables. Docker sets `HOST` and `DATA_DIR` for you, and tak
 | `PORT` | `3000` | |
 | `DATA_DIR` | `./data` | Where `prgm.db` is kept |
 | `WEB_DIR` | `web/dist` | The built web app to serve |
-| `TRUST_PROXY` | `false` | Set to `true` only behind a reverse proxy that sets `X-Forwarded-*` headers |
+| `TRUST_PROXY` | `false` | Set to `true` only when a single reverse proxy that sets `X-Forwarded-*` headers is in front |
 
 ## API
 

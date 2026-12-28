@@ -3,19 +3,27 @@ services:
   prgm:
     build: .
     image: prgm
+    container_name: prgm
     restart: unless-stopped
-    ports:
-      - "${PRGM_PORT:-3000}:3000"
     environment:
-      # Set these in a .env file next to this one; see .env.example.
-      PRGM_PASSWORD: ${PRGM_PASSWORD:-}
-      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Set in a .env file next to this one; see .env.example.
+      PRGM_PASSWORD: ${PRGM_PASSWORD:?Set PRGM_PASSWORD, because the tunnel puts this app on the internet}
+      # Only cloudflared can reach the app, so its X-Forwarded-* headers are safe to use.
+      TRUST_PROXY: "true"
+    # No ports are published. In Cloudflare, point the hostname at http://prgm:3000
+    networks:
+      - proxy
     volumes:
       - data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+
+networks:
+  # Shared with the cloudflared container, and created outside this file.
+  proxy:
+    external: true
 
 volumes:
   data:
