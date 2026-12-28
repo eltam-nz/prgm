@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { formatTarget } from '@prgm/shared'
 import { useExercises, useWorkouts } from '../app/data'
+import { plural } from '../app/format'
 import { Icon } from '../ui/Icon'
 import { WorkoutTile } from '../ui/WorkoutTile'
 import { buttonClass, Empty, PageTitle } from '../ui/ui'
@@ -28,7 +28,7 @@ export function WorkoutsPage() {
                 {w.exercises.map((e) => (
                   <span key={e.exerciseId} className="flex justify-between gap-3 text-[15px] text-muted">
                     <span>{exercises.find((x) => x.id === e.exerciseId)?.name}</span>
-                    <span className="shrink-0 tabular-nums">{formatTarget(e)}</span>
+                    <span className="shrink-0 tabular-nums">{plural(e.sets, 'set')}</span>
                   </span>
                 ))}
               </span>

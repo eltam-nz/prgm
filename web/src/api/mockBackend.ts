@@ -1,5 +1,5 @@
 import { findPrevious } from '@prgm/shared'
-import type { Exercise, Session, Settings, User, Workout } from '@prgm/shared'
+import type { Exercise, MuscleGroup, Session, Settings, User, Workout } from '@prgm/shared'
 import type { Api, Backend, SyncStatus } from './api'
 import { createSampleData } from './sampleData'
 import { storage, userKey } from './storage'
@@ -42,7 +42,10 @@ function createApi(user: User): Api {
 
   return {
     async listExercises() {
-      return read().exercises.sort((a, b) => a.name.localeCompare(b.name))
+      // Previews saved before exercises could have several muscles have just one.
+      return (read().exercises as (Exercise & { muscleGroup?: MuscleGroup })[])
+        .map((e) => ({ ...e, muscleGroups: e.muscleGroups ?? [e.muscleGroup!] }))
+        .sort((a, b) => a.name.localeCompare(b.name))
     },
     async saveExercise(input) {
       const exercise = { ...input, userId: user.id }

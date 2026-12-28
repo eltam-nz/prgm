@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
-import { useBlocker, useNavigate, useParams } from 'react-router'
-import { parseNumber } from '@prgm/shared'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import type { Exercise, Input, Workout } from '@prgm/shared'
 import { newId } from '../api/storage'
 import { useExercises, useSaveWorkout, useWorkouts } from '../app/data'
 import { ExercisePicker } from '../ui/ExercisePicker'
 import { Icon } from '../ui/Icon'
+import { useUnsavedChanges } from '../ui/useUnsavedChanges'
 import { Button, Confirm, ErrorNote, Field, IconButton, NotFound, PageTitle } from '../ui/ui'
 
 export function WorkoutEditorPage() {
@@ -18,30 +18,22 @@ export function WorkoutEditorPage() {
   return <Editor key={id} existing={existing} library={exercises} />
 }
 
-/** Numbers stay as text while they are being edited. */
-interface Row { exerciseId: string; sets: string; repMin: string; repMax: string }
+/** The number stays as text while it is being edited. */
+interface Row { exerciseId: string; sets: string }
 
-function readRow(row: Row) {
-  // Zero sets or reps means the box was left empty in spirit.
-  const read = (text: string) => parseNumber(text) || null
-  let [repMin, repMax] = [read(row.repMin), read(row.repMax)]
-  if (repMin !== null && repMax !== null && repMin > repMax) [repMin, repMax] = [repMax, repMin]
-  return { exerciseId: row.exerciseId, sets: read(row.sets) ?? 1, repMin, repMax }
-}
+const readRow = (row: Row) => ({ exerciseId: row.exerciseId, sets: Number(row.sets) || 1 })
 
 function Editor({ existing, library }: { existing: Workout | undefined; library: Exercise[] }) {
   const navigate = useNavigate()
   const save = useSaveWorkout()
   const [name, setName] = useState(existing?.name ?? '')
   const [rows, setRows] = useState<Row[]>(() => (existing?.exercises ?? []).map((e) => ({
-    exerciseId: e.exerciseId, sets: String(e.sets), repMin: String(e.repMin ?? ''), repMax: String(e.repMax ?? ''),
+    exerciseId: e.exerciseId, sets: String(e.sets),
   })))
   const [picking, setPicking] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const [initial] = useState(() => JSON.stringify([name, rows]))
-  const saved = useRef(false)
-  const blocker = useBlocker(() => !saved.current && JSON.stringify([name, rows]) !== initial)
+  const unsaved = useUnsavedChanges([name, rows], 'workout')
 
   const update = (index: number, change: Partial<Row>) =>
     setRows(rows.map((r, i) => (i === index ? { ...r, ...change } : r)))
@@ -51,7 +43,7 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
     setRows(next)
   }
   function store(workout: Input<Workout>) {
-    save.mutate(workout, { onSuccess: () => { saved.current = true; navigate('/workouts') } })
+    save.mutate(workout, { onSuccess: () => { unsaved.markSaved(); navigate('/workouts') } })
   }
   const ready = name.trim() !== '' && rows.length > 0
 
@@ -71,12 +63,6 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
         <ol className="grid gap-3">
           {rows.map((row, i) => {
             const label = library.find((e) => e.id === row.exerciseId)?.name ?? 'Unknown exercise'
-            const box = (key: 'sets' | 'repMin' | 'repMax', what: string) => (
-              <input className="field w-13! px-1! text-center font-semibold tabular-nums" inputMode="numeric" autoComplete="off"
-                maxLength={key === 'sets' ? 2 : 3} aria-label={`${label}: ${what}`} value={row[key]}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => update(i, { [key]: e.target.value.replace(/\D/g, '') })} />
-            )
             return (
               <li key={row.exerciseId} className="card py-3!">
                 <div className="flex items-center">
@@ -85,14 +71,17 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
                   <IconButton icon="chevronDown" label={`Move ${label} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)} />
                   <IconButton icon="close" label={`Remove ${label}`} className="-mr-2" onClick={() => setRows(rows.filter((_, j) => j !== i))} />
                 </div>
-                <div className="flex items-center gap-2 text-[15px] text-muted">
-                  {box('sets', 'number of sets')} sets of {box('repMin', 'lowest target reps')} to {box('repMax', 'highest target reps')} reps
-                </div>
+                <label className="flex w-fit items-center gap-2 text-muted">
+                  <input className="field w-16! px-1! text-center text-lg font-semibold tabular-nums" inputMode="numeric" autoComplete="off"
+                    maxLength={2} aria-label={`${label}: number of sets`} value={row.sets}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => update(i, { sets: e.target.value.replace(/\D/g, '') })} />
+                  {row.sets === '1' ? 'set' : 'sets'}
+                </label>
               </li>
             )
           })}
         </ol>
-        {rows.length > 0 && <p className="mt-1 text-[15px] text-muted">Rep targets are optional.</p>}
         <Button variant="secondary" className="mt-3 w-full" onClick={() => setPicking(true)}>
           <Icon name="plus" size={18} />Add exercise
         </Button>
@@ -107,16 +96,13 @@ function Editor({ existing, library }: { existing: Workout | undefined; library:
 
       {picking && (
         <ExercisePicker title="Add exercise" exclude={rows.map((r) => r.exerciseId)} onClose={() => setPicking(false)}
-          onPick={(e) => { setRows([...rows, { exerciseId: e.id, sets: '3', repMin: '8', repMax: '12' }]); setPicking(false) }} />
+          onPick={(e) => { setRows([...rows, { exerciseId: e.id, sets: '3' }]); setPicking(false) }} />
       )}
       {deleting && existing && (
         <Confirm title={`Delete ${existing.name}?`} body="Sessions you’ve already logged with it are kept." danger action="Delete workout"
           onClose={() => setDeleting(false)} onConfirm={() => { setDeleting(false); store({ ...existing, archived: true }) }} />
       )}
-      {blocker.state === 'blocked' && (
-        <Confirm title="Leave without saving?" body="Your changes to this workout will be lost." danger
-          cancel="Keep editing" action="Leave" onClose={() => blocker.reset()} onConfirm={() => blocker.proceed()} />
-      )}
+      {unsaved.dialog}
     </>
   )
 }

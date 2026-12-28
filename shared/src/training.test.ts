@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimatedOneRepMax, exerciseHistory, findPrevious, formatTarget, fromKg, parseNumber, toKg } from './index'
+import { estimatedOneRepMax, exerciseHistory, findPrevious, fromKg, parseNumber, toKg } from './index'
 import type { LoggedSet, Session } from './index'
 
 const set = (position: number, weightKg: number, reps: number): LoggedSet => ({ position, weightKg, reps })
@@ -7,7 +7,7 @@ const set = (position: number, weightKg: number, reps: number): LoggedSet => ({ 
 function session(id: string, workoutId: string, date: string, sets: LoggedSet[]): Session {
   return {
     id, userId: 'u', workoutId, workoutName: workoutId, startedAt: date, finishedAt: date,
-    exercises: [{ exerciseId: 'bench', exerciseName: 'Bench', target: { sets: 3, repMin: 6, repMax: 8 }, sets }],
+    exercises: [{ exerciseId: 'bench', exerciseName: 'Bench', target: { sets: 3 }, sets }],
   }
 }
 
@@ -56,10 +56,4 @@ it('parses typed numbers', () => {
   expect(parseNumber('82,5')).toBe(82.5)
   expect(parseNumber('80.')).toBe(80)
   for (const bad of ['', '.', '1.2.3', 'abc', '-5']) expect(parseNumber(bad)).toBeNull()
-})
-
-it('formats targets', () => {
-  expect(formatTarget({ sets: 3, repMin: 6, repMax: 8 })).toBe('3 × 6–8')
-  expect(formatTarget({ sets: 3, repMin: 5, repMax: 5 })).toBe('3 × 5')
-  expect(formatTarget({ sets: 1, repMin: null, repMax: null })).toBe('1 set')
 })

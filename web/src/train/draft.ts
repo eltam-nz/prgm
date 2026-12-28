@@ -1,6 +1,6 @@
 import { fromKg, MAX_WEIGHT_KG, parseNumber, toKg } from '@prgm/shared'
 import type {
-  Exercise, Input, LoggedSet, RepTarget, Session, SessionExercise, Unit, Workout,
+  Exercise, Input, LoggedSet, Session, SessionExercise, SetTarget, Unit, Workout,
 } from '@prgm/shared'
 
 /**
@@ -16,7 +16,7 @@ export interface DraftSet {
 export interface DraftExercise {
   exerciseId: string
   name: string
-  target: RepTarget
+  target: SetTarget
   sets: DraftSet[]
 }
 export interface Draft {
@@ -44,7 +44,7 @@ function weightToKg(set: DraftSet, unit: Unit): number | null {
 const blankSets = (count: number): DraftSet[] =>
   Array.from({ length: count }, () => ({ weight: '', reps: '' }))
 
-export function draftExercise(exercise: Exercise, target: RepTarget): DraftExercise {
+export function draftExercise(exercise: Exercise, target: SetTarget): DraftExercise {
   return { exerciseId: exercise.id, name: exercise.name, target, sets: blankSets(target.sets) }
 }
 

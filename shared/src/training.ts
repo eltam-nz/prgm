@@ -1,4 +1,4 @@
-import type { LoggedSet, PreviousPerformance, RepTarget, Session } from './types'
+import type { LoggedSet, PreviousPerformance, Session } from './types'
 
 /**
  * The numbers to beat for one exercise.
@@ -73,11 +73,4 @@ export function exerciseHistory(sessions: Session[], exerciseId: string): Histor
       return [{ sessionId: s.id, date: s.startedAt, workoutId: s.workoutId, workoutName: s.workoutName, sets: entry.sets }]
     })
     .sort((a, b) => a.date.localeCompare(b.date))
-}
-
-export function formatTarget({ sets, repMin, repMax }: RepTarget): string {
-  const lo = repMin ?? repMax
-  const hi = repMax ?? repMin
-  if (lo === null || hi === null) return sets === 1 ? '1 set' : `${sets} sets`
-  return `${sets} × ${lo === hi ? lo : `${lo}–${hi}`}`
 }

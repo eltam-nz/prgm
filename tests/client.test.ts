@@ -51,7 +51,7 @@ beforeEach(async () => {
   db = openDb(':memory:')
   await start(null)
   store = createStore(db, 'owner')
-  store.saveWorkout({ id: 'push', name: 'Push', archived: false, exercises: [{ exerciseId: 'bench-press', sets: 3, repMin: 6, repMax: 8 }] })
+  store.saveWorkout({ id: 'push', name: 'Push', archived: false, exercises: [{ exerciseId: 'bench-press', sets: 3 }] })
   await open()
 })
 /** Loads the app afresh, as a reload would. */
@@ -63,7 +63,7 @@ async function open() {
 const session = (id: string, day: number, weightKg = 80, workoutId = 'push'): Input<Session> => ({
   id, workoutId, workoutName: 'Push', startedAt: `2026-01-0${day}T10:00:00.000Z`, finishedAt: `2026-01-0${day}T11:00:00.000Z`,
   exercises: [{
-    exerciseId: 'bench-press', exerciseName: 'Bench Press', target: { sets: 3, repMin: 6, repMax: 8 },
+    exerciseId: 'bench-press', exerciseName: 'Bench Press', target: { sets: 3 },
     sets: [{ position: 1, weightKg, reps: 8 }],
   }],
 })

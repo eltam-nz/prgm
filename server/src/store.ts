@@ -23,11 +23,11 @@ export function createStore(db: Db, userId: string) {
 
     interface SetRow extends LoggedSet {
       sessionId: string; exerciseId: string; exerciseName: string
-      targetSets: number; repMin: number | null; repMax: number | null
+      targetSets: number
     }
     const rows = db.prepare(`
       SELECT e.session_id AS sessionId, e.exercise_id AS exerciseId, e.exercise_name AS exerciseName,
-             e.target_sets AS targetSets, e.rep_min AS repMin, e.rep_max AS repMax,
+             e.target_sets AS targetSets,
              x.position, x.weight_kg AS weightKg, x.reps
       FROM session_exercises e JOIN sets x USING (user_id, session_id, exercise_id)
       WHERE e.user_id = @userId ${only.replace('s.id', 'e.session_id')}
@@ -41,7 +41,7 @@ export function createStore(db: Db, userId: string) {
       if (entry?.exerciseId !== r.exerciseId) {
         entry = {
           exerciseId: r.exerciseId, exerciseName: r.exerciseName,
-          target: { sets: r.targetSets, repMin: r.repMin, repMax: r.repMax }, sets: [],
+          target: { sets: r.targetSets }, sets: [],
         }
         list.push(entry)
       }
@@ -53,19 +53,21 @@ export function createStore(db: Db, userId: string) {
   return {
     listExercises(): Exercise[] {
       const rows = db.prepare(`
-        SELECT id, user_id AS userId, name, muscle_group AS muscleGroup, equipment, notes, archived
-        FROM exercises WHERE user_id = ? ORDER BY name`).all(userId) as Row<Exercise>[]
-      return rows.map((r) => ({ ...r, archived: r.archived === 1 }))
+        SELECT id, user_id AS userId, name, muscle_groups AS muscleGroups, equipment, notes, archived
+        FROM exercises WHERE user_id = ? ORDER BY name`).all(userId) as (Omit<Row<Exercise>, 'muscleGroups'> & { muscleGroups: string })[]
+      return rows.map((r) => ({
+        ...r, archived: r.archived === 1, muscleGroups: JSON.parse(r.muscleGroups) as Exercise['muscleGroups'],
+      }))
     },
 
     saveExercise(e: Input<Exercise>): Exercise {
       db.prepare(`
-        INSERT INTO exercises (user_id, id, name, muscle_group, equipment, notes, archived)
-        VALUES (@userId, @id, @name, @muscleGroup, @equipment, @notes, @archived)
+        INSERT INTO exercises (user_id, id, name, muscle_groups, equipment, notes, archived)
+        VALUES (@userId, @id, @name, @muscleGroups, @equipment, @notes, @archived)
         ON CONFLICT (user_id, id) DO UPDATE SET
-          name = excluded.name, muscle_group = excluded.muscle_group, equipment = excluded.equipment,
+          name = excluded.name, muscle_groups = excluded.muscle_groups, equipment = excluded.equipment,
           notes = excluded.notes, archived = excluded.archived`)
-        .run({ ...e, userId, archived: e.archived ? 1 : 0 })
+        .run({ ...e, userId, muscleGroups: JSON.stringify(e.muscleGroups), archived: e.archived ? 1 : 0 })
       return { ...e, userId }
     },
 
@@ -75,7 +77,7 @@ export function createStore(db: Db, userId: string) {
         SELECT id, user_id AS userId, name, archived FROM workouts
         WHERE user_id = ? AND archived = 0 ORDER BY created_at, rowid`).all(userId) as Row<Omit<Workout, 'exercises'>>[]
       const exercises = db.prepare(`
-        SELECT exercise_id AS exerciseId, sets, rep_min AS repMin, rep_max AS repMax
+        SELECT exercise_id AS exerciseId, sets
         FROM workout_exercises WHERE user_id = ? AND workout_id = ? ORDER BY position`)
       return workouts.map((w) => ({
         ...w, archived: w.archived === 1, exercises: exercises.all(userId, w.id) as WorkoutExercise[],
@@ -89,9 +91,9 @@ export function createStore(db: Db, userId: string) {
         .run(userId, w.id, w.name, w.archived ? 1 : 0, new Date().toISOString())
       db.prepare('DELETE FROM workout_exercises WHERE user_id = ? AND workout_id = ?').run(userId, w.id)
       const insert = db.prepare(`
-        INSERT INTO workout_exercises (user_id, workout_id, exercise_id, position, sets, rep_min, rep_max)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      w.exercises.forEach((e, i) => insert.run(userId, w.id, e.exerciseId, i + 1, e.sets, e.repMin, e.repMax))
+        INSERT INTO workout_exercises (user_id, workout_id, exercise_id, position, sets)
+        VALUES (?, ?, ?, ?, ?)`)
+      w.exercises.forEach((e, i) => insert.run(userId, w.id, e.exerciseId, i + 1, e.sets))
       return { ...w, userId }
     }),
 
@@ -113,12 +115,12 @@ export function createStore(db: Db, userId: string) {
       db.prepare('DELETE FROM session_exercises WHERE user_id = ? AND session_id = ?').run(userId, s.id)
       const insertExercise = db.prepare(`
         INSERT INTO session_exercises
-          (user_id, session_id, exercise_id, position, exercise_name, target_sets, rep_min, rep_max)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          (user_id, session_id, exercise_id, position, exercise_name, target_sets)
+        VALUES (?, ?, ?, ?, ?, ?)`)
       const insertSet = db.prepare(`
         INSERT INTO sets (user_id, session_id, exercise_id, position, weight_kg, reps) VALUES (?, ?, ?, ?, ?, ?)`)
       s.exercises.forEach((e, i) => {
-        insertExercise.run(userId, s.id, e.exerciseId, i + 1, e.exerciseName, e.target.sets, e.target.repMin, e.target.repMax)
+        insertExercise.run(userId, s.id, e.exerciseId, i + 1, e.exerciseName, e.target.sets)
         for (const set of e.sets) insertSet.run(userId, s.id, e.exerciseId, set.position, set.weightKg, set.reps)
       })
       return getSessions(s.id)[0]!

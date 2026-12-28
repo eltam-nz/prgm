@@ -36,7 +36,8 @@ export interface Exercise {
   id: string
   userId: string
   name: string
-  muscleGroup: MuscleGroup
+  /** At least one, in the order of MUSCLE_GROUPS. */
+  muscleGroups: MuscleGroup[]
   equipment: Equipment
   notes: string
   archived: boolean
@@ -44,13 +45,11 @@ export interface Exercise {
 
 export const MAX_WEIGHT_KG = 9999
 
-export interface RepTarget {
+export interface SetTarget {
   sets: number
-  repMin: number | null
-  repMax: number | null
 }
 
-export interface WorkoutExercise extends RepTarget {
+export interface WorkoutExercise extends SetTarget {
   exerciseId: string
 }
 
@@ -72,9 +71,9 @@ export interface LoggedSet {
 
 export interface SessionExercise {
   exerciseId: string
-  /** Name and target are copied, so later edits never rewrite history. */
+  /** Name and number of sets are copied, so later edits never rewrite history. */
   exerciseName: string
-  target: RepTarget
+  target: SetTarget
   sets: LoggedSet[]
 }
 

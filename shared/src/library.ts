@@ -47,6 +47,6 @@ const LIBRARY: [string, MuscleGroup, Equipment][] = [
 export function starterExercises(userId: string): Exercise[] {
   return LIBRARY.map(([name, muscleGroup, equipment]) => ({
     id: name.toLowerCase().replace(/[^a-z]+/g, '-'),
-    userId, name, muscleGroup, equipment, notes: '', archived: false,
+    userId, name, muscleGroups: [muscleGroup], equipment, notes: '', archived: false,
   }))
 }

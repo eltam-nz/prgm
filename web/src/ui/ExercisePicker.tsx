@@ -4,7 +4,7 @@ import { useExercises } from '../app/data'
 import { Dialog } from './ui'
 
 export function matchesSearch(exercise: Exercise, search: string): boolean {
-  const text = `${exercise.name} ${exercise.muscleGroup} ${exercise.equipment}`.toLowerCase()
+  const text = `${exercise.name} ${exercise.muscleGroups.join(' ')} ${exercise.equipment}`.toLowerCase()
   return search.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
@@ -24,7 +24,7 @@ export function ExercisePicker({ title, exclude, onPick, onClose }: {
             <button type="button" onClick={() => onPick(e)}
               className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-surface">
               <span className="font-medium">{e.name}</span>
-              <span className="shrink-0 text-[15px] text-muted">{e.muscleGroup}</span>
+              <span className="text-right text-[15px] text-muted">{e.muscleGroups.join(', ')}</span>
             </button>
           </li>
         ))}

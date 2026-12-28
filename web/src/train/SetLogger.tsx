@@ -26,7 +26,7 @@ export function SetLogger({ draft, onChange, before }:
 
   function pick(exercise: Exercise) {
     if (picking === 'add') {
-      setExercises([...draft.exercises, draftExercise(exercise, { sets: 3, repMin: null, repMax: null })])
+      setExercises([...draft.exercises, draftExercise(exercise, { sets: 3 })])
     } else {
       setExercises(draft.exercises.map((e, i) => (i === picking ? draftExercise(exercise, e.target) : e)))
     }

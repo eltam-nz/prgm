@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import Database from 'better-sqlite3'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { findPrevious } from '@prgm/shared'
 import type { Exercise, Input, Session, Workout } from '@prgm/shared'
@@ -26,12 +27,12 @@ async function call(method: Method, url: string, payload?: object, cookies?: Rec
 
 const workout = (id: string, ...exerciseIds: string[]): Input<Workout> => ({
   id, name: id, archived: false,
-  exercises: exerciseIds.map((exerciseId) => ({ exerciseId, sets: 3, repMin: 6, repMax: 8 })),
+  exercises: exerciseIds.map((exerciseId) => ({ exerciseId, sets: 3 })),
 })
 const session = (id: string, workoutId: string, startedAt: string, exerciseId = 'bench-press', weightKg = 80): Input<Session> => ({
   id, workoutId, workoutName: workoutId, startedAt, finishedAt: startedAt,
   exercises: [{
-    exerciseId, exerciseName: exerciseId, target: { sets: 3, repMin: 6, repMax: null },
+    exerciseId, exerciseName: exerciseId, target: { sets: 3 },
     sets: [{ position: 1, weightKg, reps: 8 }, { position: 3, weightKg: 61.23496995, reps: 6 }],
   }],
 })
@@ -53,14 +54,23 @@ describe('a new install', () => {
 
 describe('exercises', () => {
   it('saves, edits and archives', async () => {
-    const e: Input<Exercise> = { id: 'x1', name: ' Zercher Squat ', muscleGroup: 'Quads', equipment: 'Barbell', notes: '', archived: false }
+    const e: Input<Exercise> = { id: 'x1', name: ' Zercher Squat ', muscleGroups: ['Quads'], equipment: 'Barbell', notes: '', archived: false }
     expect((await put('exercises', e)).body).toEqual({ ...e, name: 'Zercher Squat', userId: 'owner' })
     await put('exercises', { ...e, archived: true })
     const list = (await call('GET', '/api/exercises')).body as Exercise[]
     expect(list.filter((x) => x.id === 'x1')).toEqual([{ ...e, name: 'Zercher Squat', userId: 'owner', archived: true }])
   })
+  it('takes several muscles, tidies them, and needs at least one', async () => {
+    const e = { id: 'x1', name: 'Row', equipment: 'Barbell', notes: '', archived: false }
+    const saved = await put('exercises', { ...e, muscleGroups: ['Biceps', 'Back', 'Biceps'] })
+    expect(saved.body.muscleGroups).toEqual(['Back', 'Biceps'])
+    const list = (await call('GET', '/api/exercises')).body as Exercise[]
+    expect(list.find((x) => x.id === 'x1')!.muscleGroups).toEqual(['Back', 'Biceps'])
+    expect((await put('exercises', { ...e, muscleGroups: [] })).status).toBe(400)
+    expect((await put('exercises', { ...e, muscleGroups: ['Wings'] })).status).toBe(400)
+  })
   it('refuses a duplicate name whatever its case', async () => {
-    const e = { id: 'x1', name: 'bench PRESS', muscleGroup: 'Chest', equipment: 'Barbell', notes: '', archived: false }
+    const e = { id: 'x1', name: 'bench PRESS', muscleGroups: ['Chest'], equipment: 'Barbell', notes: '', archived: false }
     expect((await put('exercises', e)).status).toBe(409)
   })
 })
@@ -110,7 +120,7 @@ describe('sessions', () => {
   it('keeps history when the exercise is renamed and the workout is deleted', async () => {
     const s = session('s', 'push', '2026-01-01T10:00:00.000Z')
     await put('sessions', s)
-    await put('exercises', { id: 'bench-press', name: 'Flat Bench', muscleGroup: 'Chest', equipment: 'Barbell', notes: '', archived: true } as Input<Exercise>)
+    await put('exercises', { id: 'bench-press', name: 'Flat Bench', muscleGroups: ['Chest'], equipment: 'Barbell', notes: '', archived: true } as Input<Exercise>)
     await put('workouts', { ...workout('push', 'dip'), name: 'Renamed', archived: true })
     expect((await call('GET', '/api/sessions')).body).toEqual([{ ...s, userId: 'owner' }])
   })
@@ -273,6 +283,28 @@ describe('the web app', () => {
 })
 
 describe('migrations', () => {
+  it('bring a first-version database up to date without losing anything', () => {
+    const old = new Database(':memory:')
+    migrate(old, migrations.slice(0, 1))
+    old.exec(`
+      INSERT INTO users VALUES ('owner', 'You', '2026-01-01');
+      INSERT INTO exercises VALUES ('owner', 'mine', 'My Row', 'Back', 'Cable', 'slow', 1);
+      INSERT INTO workouts VALUES ('owner', 'w', 'Pull', 0, '2026-01-01');
+      INSERT INTO workout_exercises VALUES ('owner', 'w', 'mine', 1, 4, 6, 8);
+      INSERT INTO sessions VALUES ('owner', 's', 'w', 'Pull', '2026-01-02', '2026-01-02');
+      INSERT INTO session_exercises VALUES ('owner', 's', 'mine', 1, 'My Row', 4, 6, 8);
+      INSERT INTO sets VALUES ('owner', 's', 'mine', 1, 62.5, 8);`)
+    migrate(old)
+    const store = createStore(old, 'owner')
+    expect(store.listExercises()).toEqual([
+      { id: 'mine', userId: 'owner', name: 'My Row', muscleGroups: ['Back'], equipment: 'Cable', notes: 'slow', archived: true },
+    ])
+    expect(store.listWorkouts()[0]!.exercises).toEqual([{ exerciseId: 'mine', sets: 4 }])
+    expect(store.listSessions()[0]!.exercises).toEqual([
+      { exerciseId: 'mine', exerciseName: 'My Row', target: { sets: 4 }, sets: [{ position: 1, weightKg: 62.5, reps: 8 }] },
+    ])
+    expect(old.pragma('foreign_key_check')).toEqual([])
+  })
   it('run once, roll back on failure and refuse a newer database', () => {
     migrate(db)
     expect(db.pragma('user_version', { simple: true })).toBe(migrations.length)

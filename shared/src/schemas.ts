@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BACKGROUNDS, EQUIPMENT, MAX_WEIGHT_KG, MUSCLE_GROUPS } from './types'
-import type { Exercise, Input, RepTarget, Session, Settings, Workout } from './types'
+import type { Exercise, Input, SetTarget, Session, Settings, Workout } from './types'
 
 /**
  * Rules for data arriving at the server. Unknown keys are dropped, which
@@ -15,15 +15,15 @@ const name = z.string().trim().min(1).max(60)
 const reps = z.int().min(1).max(999)
 const target = {
   sets: z.int().min(1).max(99),
-  repMin: reps.nullable(),
-  repMax: reps.nullable(),
 }
 const unique = <T>(list: T[], key: (item: T) => unknown) => new Set(list.map(key)).size === list.length
 
 export const exerciseSchema = z.object({
   id: idSchema,
   name,
-  muscleGroup: z.enum(MUSCLE_GROUPS),
+  muscleGroups: z.array(z.enum(MUSCLE_GROUPS)).min(1)
+    // Tidied to one order without repeats, whatever order they were picked in.
+    .transform((picked) => MUSCLE_GROUPS.filter((m) => picked.includes(m))),
   equipment: z.enum(EQUIPMENT),
   notes: z.string().trim().max(300),
   archived: z.boolean(),
@@ -52,7 +52,7 @@ export const sessionSchema = z.object({
   exercises: z.array(z.object({
     exerciseId: idSchema,
     exerciseName: name,
-    target: z.object(target) satisfies z.ZodType<RepTarget>,
+    target: z.object(target) satisfies z.ZodType<SetTarget>,
     sets: z.array(setSchema).min(1).max(99)
       .refine((list) => unique(list, (s) => s.position), 'Two sets have the same position'),
   })).min(1).max(50)

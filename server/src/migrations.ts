@@ -97,4 +97,13 @@ export const migrations: string[] = [
       REFERENCES session_exercises(user_id, session_id, exercise_id) ON DELETE CASCADE
   ) STRICT;
   `,
+
+  // Exercises can work several muscles: a JSON list replaces the single one.
+  // Rep targets were dropped from the app at the same time. Their columns stay,
+  // unused, so upgrading throws nothing away.
+  `
+  ALTER TABLE exercises ADD COLUMN muscle_groups TEXT NOT NULL DEFAULT '[]';
+  UPDATE exercises SET muscle_groups = json_array(muscle_group);
+  ALTER TABLE exercises DROP COLUMN muscle_group;
+  `,
 ]

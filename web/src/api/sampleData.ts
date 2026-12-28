@@ -45,10 +45,10 @@ export function createSampleData(userId: string, now: Date): UserData {
   const workouts: Workout[] = PLANS.map(({ name, plan }) => ({
     id: `workout-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`,
     userId, name, archived: false,
-    exercises: plan.map(([ex, sets, repMin, repMax]) => ({ exerciseId: idOf(ex), sets, repMin, repMax })),
+    exercises: plan.map(([ex, sets]) => ({ exerciseId: idOf(ex), sets })),
   }))
   // Just added to this workout, so its previous numbers come from Push.
-  workouts[3]!.exercises.push({ exerciseId: idOf('Incline Dumbbell Press'), sets: 3, repMin: 12, repMax: 15 })
+  workouts[3]!.exercises.push({ exerciseId: idOf('Incline Dumbbell Press'), sets: 3 })
 
   const sessions: Session[] = []
   for (let week = 0; week < WEEKS; week++) {
@@ -73,7 +73,7 @@ export function createSampleData(userId: string, now: Date): UserData {
           return {
             exerciseId: idOf(ex),
             exerciseName: ex,
-            target: { sets: count, repMin, repMax },
+            target: { sets: count },
             sets: Array.from({ length: count }, (_, i) => ({
               position: i + 1,
               weightKg: startKg + step * stepKg,

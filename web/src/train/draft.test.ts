@@ -3,11 +3,11 @@ import type { Exercise, Workout } from '@prgm/shared'
 import { beatsPrevious, convertDraft, countSets, draftToSession, sessionToDraft, startDraft } from './draft'
 
 const exercise = (id: string, equipment: Exercise['equipment']): Exercise =>
-  ({ id, userId: 'u', name: id, muscleGroup: 'Back', equipment, notes: '', archived: false })
+  ({ id, userId: 'u', name: id, muscleGroups: ['Back'], equipment, notes: '', archived: false })
 const library = [exercise('row', 'Barbell'), exercise('pullup', 'Bodyweight')]
 const workout: Workout = {
   id: 'w', userId: 'u', name: 'Pull', archived: false,
-  exercises: ['row', 'pullup'].map((exerciseId) => ({ exerciseId, sets: 3, repMin: 6, repMax: 8 })),
+  exercises: ['row', 'pullup'].map((exerciseId) => ({ exerciseId, sets: 3 })),
 }
 const isBodyweight = (id: string) => id === 'pullup'
 const draft = () => startDraft('s', workout, library, 'kg', new Date('2026-01-01T10:00:00Z'))

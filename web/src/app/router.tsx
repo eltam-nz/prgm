@@ -1,5 +1,6 @@
 import { createBrowserRouter, createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { ExerciseEditorPage } from '../pages/ExerciseEditorPage'
 import { ExercisesPage } from '../pages/ExercisesPage'
 import { HomePage } from '../pages/HomePage'
 import { ProgressPage } from '../pages/ProgressPage'
@@ -24,6 +25,8 @@ const routes = [{
     { path: '/workouts/new', element: <WorkoutEditorPage key="new" /> },
     { path: '/workouts/:id', element: <WorkoutEditorPage key="edit" /> },
     { path: '/exercises', element: <ExercisesPage /> },
+    { path: '/exercises/new', element: <ExerciseEditorPage key="new" /> },
+    { path: '/exercises/:id', element: <ExerciseEditorPage key="edit" /> },
     { path: '/progress', element: <ProgressPage /> },
     { path: '/progress/sessions/:id', element: <SessionPage /> },
     { path: '/settings', element: <SettingsPage /> },

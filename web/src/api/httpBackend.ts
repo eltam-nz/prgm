@@ -9,7 +9,9 @@ const TIMEOUT_MS = 8000
 const LAST_USER = 'prgm:v1:last-user'
 /** Enough history to train offline without filling the browser's storage. */
 const CACHED_SESSIONS = 60
+/** Raise the version in cacheKey when the shape of any of these changes. */
 const CACHES = ['exercises', 'workouts', 'sessions', 'settings'] as const
+const cacheKey = (userId: string, name: string) => userKey(userId, `cache-v2:${name}`)
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let status: number
@@ -37,6 +39,8 @@ const isFinal = (error: unknown): error is ApiError =>
 
 function createApi(user: User, onSignedOut: () => void): Api {
   const outbox = createOutbox(user.id)
+  // Left by the first version, whose exercises had a single muscle.
+  for (const name of CACHES) storage.remove(userKey(user.id, `cache:${name}`))
   const listeners = new Set<() => void>()
   let reachable = true
   let status = readStatus()
@@ -73,7 +77,7 @@ function createApi(user: User, onSignedOut: () => void): Api {
 
   /** Reads from the server, or from the copy on this device while it is unreachable. */
   async function read<T>(name: (typeof CACHES)[number], forCache: (value: T) => T = (v) => v): Promise<T> {
-    const key = userKey(user.id, `cache:${name}`)
+    const key = cacheKey(user.id, name)
     const cached = () => {
       const raw = storage.get(key)
       return raw ? { value: JSON.parse(raw) as T } : null
@@ -222,7 +226,7 @@ export const httpBackend: Backend = {
     await request('POST', '/logout')
     storage.remove(LAST_USER)
     // Unsent sessions and the session in progress stay, ready for the next sign-in.
-    for (const name of CACHES) storage.remove(userKey(user.id, `cache:${name}`))
+    for (const name of CACHES) storage.remove(cacheKey(user.id, name))
   },
   forUser: createApi,
 }
